@@ -8,12 +8,11 @@ var PRECACHE = [
   './home.html',
   './home.css',
   './home.js',
-  './auth.js',
-  './supabase-config.js',
+  './content.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './logo.jpg'
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', function (e) {

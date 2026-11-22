@@ -1,483 +1,888 @@
-/* ==========================================================================
-   音乐艺术感首页 · 交互脚本
-   ========================================================================== */
-(function () {
-  'use strict';
+/* ============================================================
+   默认内容（课表 + 论文节点）
+   ============================================================ */
+const DEFAULT_CONTENT = {
+  profile: {
+    name: "王向辉",
+    title: "副教授 · 音乐理论教师",
+    affiliation: "内蒙古民族大学音乐学院",
+    photo: "",
+    meta1: "和声学 · 视唱练耳 · 音乐分析",
+    meta2: "JavaScript · Web Audio · AI",
+    meta3: "内蒙古 · 通辽"
+  },
+  hero: {
+    kicker: "音乐理论 · 视唱练耳 · 内蒙古民族大学音乐学院",
+    titleLine1: "形而上者谓之道，",
+    titleLine2: "形而下者谓之器。",
+    quoteSource: "——《周易·系辞上》",
+    subtitle: "副教授，讲授和声学、视唱练耳、音乐史与音乐作品分析。目前练耳 App 已上线；视唱、和声学、基本乐理、中国基本乐理等工具，正在陆续打磨。全部基于 Web Audio，浏览器打开即用。"
+  },
+  tools: [
+    { status: "live", badge: "已上线", title: "练耳 App",
+      desc: "单音 / 音程 / 和弦 / 节奏 / 旋律听辨 · AI 学习分析 · 错题与数据管理 · MIDI 支持。",
+      url: "https://williamwang1103.github.io/eartraining-dark2026/" },
+    { status: "soon", badge: "开发中", title: "视唱 App", desc: "浏览器麦克风 + 实时音高检测，视唱练习与音准反馈。", url: "" },
+    { status: "soon", badge: "开发中", title: "和声学 App", desc: "四部和声写作提示、和弦连接检查与课堂谱例互动。", url: "" },
+    { status: "soon", badge: "规划中", title: "基本乐理 App", desc: "音名、时值、调号、音阶与常用记号的自测与速查。", url: "" },
+    { status: "soon", badge: "规划中", title: "中国基本乐理 App", desc: "五声、律吕、传统记谱与民族调式入门。", url: "" },
+    { status: "soon", badge: "规划中", title: "教学日历 / 提醒", desc: "课程安排、作业截止与课堂展示的集中面板。", url: "" }
+  ],
+  cv: {
+    study: [
+      { time: "2018–2019", title: "美国 UNCG 音乐视觉表演艺术学院", desc: "作曲系 · 国家公派访学" },
+      { time: "2004–2007", title: "吉林艺术学院音乐学院", desc: "音乐学 · 硕士" },
+      { time: "1998–2003", title: "内蒙古民族大学音乐学院", desc: "音乐教育 · 学士" }
+    ],
+    work: [
+      { time: "2007–至今", title: "内蒙古民族大学音乐学院 · 副教授", desc: "视唱练耳、和声学、和声分析、配器、中外音乐史、电脑制谱 · 本科与研究生课程" },
+      { time: "2019–2023", title: "音乐教育系主任 · 音乐理论与音乐教育教研室主任", desc: "" },
+      { time: "2018", title: "UNCG 访学 · 中美交流演出对接", desc: "协同组织中国人民对外友好协会与内蒙古民族艺术剧院赴美 8 场演出" }
+    ]
+  },
+  news: [
+    { date: "2026.11", title: "练耳 App AI 学习分析模块已可用", tag: "App" },
+    { date: "2026.10", title: "和声学课堂谱例集 · 秋季学期更新", tag: "教学" },
+    { date: "2026.09", title: "笔记：听觉训练中的“结构感”", tag: "笔记" }
+  ],
+  calendar: {
+    term: {
+      name: "2026-2027 学年 秋季学期",
+      startDate: "2026-08-31",
+      totalWeeks: 20
+    },
+    periods: [
+      { no: 1,  start: "07:50", end: "08:35" },
+      { no: 2,  start: "08:45", end: "09:30" },
+      { no: 3,  start: "09:50", end: "10:35" },
+      { no: 4,  start: "10:45", end: "11:30" },
+      { no: 5,  start: "14:30", end: "15:15" },
+      { no: 6,  start: "15:25", end: "16:10" },
+      { no: 7,  start: "16:30", end: "17:15" },
+      { no: 8,  start: "17:25", end: "18:10" },
+      { no: 9,  start: "19:00", end: "19:45" },
+      { no: 10, start: "19:55", end: "20:40" }
+    ],
+    weeklySchedule: [
+      // --- 和声学 1 ---
+      { id: "s1", course: "和声学1", className: "25音乐表演(38人)", location: "逸夫303", day: 1, startPeriod: 1, endPeriod: 2, weeks: "1-4,7-9单周,10-16,17,18", color: "orange" },
+      { id: "s2", course: "和声学1", className: "25音乐表演(38人)", location: "逸夫303", day: 3, startPeriod: 5, endPeriod: 6, weeks: "9", color: "orange" },
+      
+      // --- 视唱练耳 1 (卓越) ---
+      { id: "s3", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫303", day: 2, startPeriod: 1, endPeriod: 2, weeks: "7", color: "blue" },
+      { id: "s4", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫302", day: 2, startPeriod: 1, endPeriod: 2, weeks: "9-10", color: "blue" },
+      { id: "s5", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫302", day: 4, startPeriod: 1, endPeriod: 2, weeks: "6,7,9,10,12,17", color: "blue" },
+      { id: "s6", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫425", day: 1, startPeriod: 3, endPeriod: 4, weeks: "9", color: "blue" },
+      { id: "s7", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫302", day: 3, startPeriod: 5, endPeriod: 6, weeks: "13", color: "blue" },
+      { id: "s8", course: "视唱练耳1(卓越)", className: "26音乐(卓越)(20人)", location: "逸夫302", day: 3, startPeriod: 7, endPeriod: 8, weeks: "9", color: "blue" },
+      
+      // --- 视唱练耳 3 (26音乐学3) ---
+      { id: "s9", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫302", day: 3, startPeriod: 1, endPeriod: 2, weeks: "7-9单周,10-16,18", color: "green" },
+      { id: "s10", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫302", day: 6, startPeriod: 1, endPeriod: 2, weeks: "6", color: "green" },
+      { id: "s11", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫303", day: 6, startPeriod: 3, endPeriod: 4, weeks: "9", color: "green" },
+      { id: "s12", course: "视唱练耳3", className: "26音乐学3(31人)", location: "逸夫402", day: 5, startPeriod: 5, endPeriod: 6, weeks: "3,6,7,9,11,12,13,14,15,16,17", color: "green" },
+      { id: "s13", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫302", day: 6, startPeriod: 5, endPeriod: 6, weeks: "9", color: "green" },
+      { id: "s14", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫402", day: 3, startPeriod: 5, endPeriod: 6, weeks: "12", color: "green" },
+      { id: "s15", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫302", day: 7, startPeriod: 5, endPeriod: 6, weeks: "9", color: "green" },
+      { id: "s16", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫402", day: 4, startPeriod: 7, endPeriod: 8, weeks: "14", color: "green" },
+      { id: "s17", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫303", day: 5, startPeriod: 7, endPeriod: 8, weeks: "6,7,9,11,12,13,14,15,16", color: "green" },
+      { id: "s18", course: "视唱练耳3", className: "26音乐学3(24人)", location: "逸夫303", day: 6, startPeriod: 7, endPeriod: 8, weeks: "9", color: "green" },
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- 1. 浮动音符背景 ---------- */
-  var canvas = document.getElementById('notes-canvas');
-  var ctx = canvas && canvas.getContext('2d');
-  var notes = [];
-  var symbols = ['♪', '♫', '♬', '♩', '♭', '♯', '𝄞', '♮'];
-
-  function resize() {
-    if (!canvas) return;
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+      // --- 视唱练耳 1 (23人) ---
+      { id: "s19", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫302", day: 3, startPeriod: 1, endPeriod: 2, weeks: "7-9单周,10-16", color: "blue" },
+      { id: "s20", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫302", day: 6, startPeriod: 1, endPeriod: 2, weeks: "6", color: "blue" },
+      { id: "s21", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫303", day: 6, startPeriod: 3, endPeriod: 4, weeks: "9", color: "blue" },
+      { id: "s22", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫402", day: 3, startPeriod: 5, endPeriod: 6, weeks: "12", color: "blue" },
+      { id: "s23", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫303", day: 6, startPeriod: 5, endPeriod: 6, weeks: "9", color: "blue" },
+      { id: "s24", course: "视唱练耳1", className: "26音乐学3(23人)", location: "逸夫303", day: 5, startPeriod: 7, endPeriod: 8, weeks: "6,7,9,11,12,13,14,15,16", color: "blue" },
+      
+      // --- AI+音乐制作 ---
+      { id: "s25", course: "AI+音乐制作与民族音乐欣赏", className: "39人", location: "逸夫328", day: 7, startPeriod: 1, endPeriod: 4, weeks: "7-12", color: "purple" }
+    ],
+    /* 按时间节点录入的论文事件 */
+    events: [
+      { id: "e1", title: "毕业论文：选导师截止", date: "2026-10-16", kind: "thesis" },
+      { id: "e2", title: "学年论文：分配导师截止", date: "2026-10-20", kind: "thesis" },
+      { id: "e3", title: "毕业论文：选题、开题截止", date: "2026-11-30", kind: "thesis" },
+      { id: "e4", title: "学年论文：终稿、评阅、完成", date: "2027-01-05", kind: "thesis" },
+      { id: "e5", title: "毕业论文：1稿截止", date: "2027-01-15", kind: "thesis" },
+      { id: "e6", title: "毕业论文：2-N稿截止", date: "2027-03-30", kind: "thesis" },
+      { id: "e7", title: "毕业论文：终稿、答辩", date: "2027-04-15", kind: "thesis" },
+      { id: "e8", title: "毕业论文：教师评阅、优秀论文、完成", date: "2027-04-30", kind: "thesis" }
+    ]
+  },
+  guestbook: { repo: "WilliamWang1103/williamwang1103.github.io", label: "💬 guestbook" },
+  footer: {
+    copyright: "© 2026 王向辉 · 内蒙古民族大学音乐学院",
+    tech: "GitHub Pages · Web Audio · 手写代码"
   }
-  window.addEventListener('resize', resize);
-  resize();
+};
 
-  function spawn(count) {
-    if (!canvas || !ctx) return;
-    for (var i = 0; i < count; i++) {
-      notes.push({
-        x: Math.random() * canvas.width,
-        y: canvas.height + 40,
-        s: 14 + Math.random() * 26,
-        sp: 0.25 + Math.random() * 0.7,
-        sway: 0.4 + Math.random() * 1.1,
-        phase: Math.random() * Math.PI * 2,
-        o: 0.06 + Math.random() * 0.22,
-        sym: symbols[Math.floor(Math.random() * symbols.length)]
-      });
-    }
+const SITE_CONTENT = (typeof window.SITE_CONTENT !== "undefined")
+  ? window.SITE_CONTENT
+  : JSON.parse(JSON.stringify(DEFAULT_CONTENT));
+
+/* ============================================================
+   工具函数
+   ============================================================ */
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+function setPath(obj, path, value) {
+  const keys = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const k = keys[i];
+    if (!(k in cur)) cur[k] = /^\d+$/.test(keys[i + 1]) ? [] : {};
+    cur = cur[k];
   }
-  spawn(26);
+  cur[keys[keys.length - 1]] = value;
+}
+function fmtDate(d) { return (d.getMonth() + 1) + '.' + d.getDate(); }
+function parseLocalDate(s) {
+  if (!s) return null;
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function getBlock(startTime) {
+  const h = parseInt((startTime || "00:00").split(':')[0], 10);
+  if (h < 12) return "morning";
+  if (h < 18) return "afternoon";
+  return "evening";
+}
+function getBlockLabel(block) {
+  return { morning: "上午", afternoon: "下午", evening: "晚上" }[block] || "";
+}
 
-  function draw() {
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (var i = 0; i < notes.length; i++) {
-      var n = notes[i];
-      n.y -= n.sp;
-      n.phase += 0.012;
-      var x = n.x + Math.sin(n.phase) * 22 * n.sway;
-      ctx.save();
-      ctx.globalAlpha = n.o;
-      ctx.fillStyle = '#e6c66a';
-      ctx.font = n.s + 'px "Noto Serif SC", Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(n.sym, x, n.y);
-      ctx.restore();
-      if (n.y < -60) { notes.splice(i, 1); i--; }
-    }
-    if (notes.length < 40 && Math.random() < 0.02) spawn(1);
-    requestAnimationFrame(draw);
-  }
-  if (!reduceMotion) draw();
-
-  /* ---------- 2. 导航滚动状态 ---------- */
-  var nav = document.getElementById('topnav');
-  function onScroll() {
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 40);
-    highlightNav();
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  /* 高亮当前区块 */
-  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
-  var sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
-  function highlightNav() {
-    var pos = window.scrollY + 120;
-    var currentId = null;
-    for (var i = 0; i < sections.length; i++) {
-      if (sections[i].offsetTop <= pos) currentId = sections[i].id;
-    }
-    navLinks.forEach(function (a) {
-      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
-    });
-  }
-
-  /* ---------- 3. 移动端菜单 ---------- */
-  var toggle = document.getElementById('nav-toggle');
-  var links = document.getElementById('nav-links');
-  if (toggle && links) {
-    toggle.addEventListener('click', function () {
-      var open = links.classList.toggle('open');
-      toggle.classList.toggle('open', open);
-    });
-    links.addEventListener('click', function (e) {
-      if (e.target && e.target.tagName === 'A') {
-        links.classList.remove('open');
-        toggle.classList.remove('open');
+/* 周次解析引擎：支持 "1-4,7-9单周,10-16" 格式 */
+function parseWeeks(str) {
+  if (!str || !str.trim()) return []; 
+  str = String(str).trim();
+  const result = new Set();
+  const parts = str.split(/[,，]/);
+  for (let part of parts) {
+    part = part.trim();
+    if (!part) continue;
+    if (part.includes('单周') || part.includes('双周')) {
+      const isOdd = part.includes('单周');
+      const range = part.replace('单周', '').replace('双周', '');
+      if (range.includes('-')) {
+        let [a, b] = range.split('-').map(Number);
+        if (a > b) [a, b] = [b, a];
+        for (let i = a; i <= b; i++) {
+          if (isOdd && i % 2 !== 0) result.add(i);
+          if (!isOdd && i % 2 === 0) result.add(i);
+        }
+      } else {
+        const n = Number(range);
+        if (n) {
+          if (isOdd && n % 2 !== 0) result.add(n);
+          if (!isOdd && n % 2 === 0) result.add(n);
+        }
       }
-    });
-  }
-
-  /* ---------- 4. 滚动显现 ---------- */
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
-  } else {
-    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
-  }
-
-  /* ---------- 5. 减少动效偏好 ---------- */
-  if (reduceMotion) document.documentElement.classList.add('no-motion');
-
-  /* ---------- 6. 留言板 → 已迁移至下方「9. 登录 / 留言 / 编辑」 ---------- */
-
-  /* ---------- 7. 音乐盒（点击播放轻柔旋律） ---------- */
-  var playBtn = document.getElementById('music-toggle');
-  var playing = false;
-  var audioCtx = null;
-  var melodyTimer = null;
-  var melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 659.25];
-  var labelEl = playBtn && playBtn.querySelector('span');
-
-  function tone(freq, t, dur) {
-    if (!audioCtx) return;
-    var o = audioCtx.createOscillator();
-    var g = audioCtx.createGain();
-    o.type = 'triangle';
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(t); o.stop(t + dur + 0.05);
-  }
-  function step(i) {
-    if (!audioCtx) return;
-    var now = audioCtx.currentTime + 0.02;
-    tone(melody[i % melody.length], now, 0.9);
-  }
-  function startMusic() {
-    if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audioCtx = new AC();
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    var i = 0;
-    step(0);
-    melodyTimer = setInterval(function () { step(++i); }, 520);
-  }
-  function stopMusic() {
-    if (melodyTimer) { clearInterval(melodyTimer); melodyTimer = null; }
-  }
-  if (playBtn) playBtn.addEventListener('click', function () {
-    playing = !playing;
-    if (playing) {
-      startMusic();
-      playBtn.classList.add('playing');
-      if (labelEl) labelEl.textContent = '暂停音乐';
+    } else if (part.includes('-')) {
+      let [a, b] = part.split('-').map(Number);
+      if (a > b) [a, b] = [b, a];
+      for (let i = a; i <= b; i++) result.add(i);
     } else {
-      stopMusic();
-      playBtn.classList.remove('playing');
-      if (labelEl) labelEl.textContent = '播放音乐';
+      const n = Number(part);
+      if (n) result.add(n);
     }
+  }
+  return Array.from(result).sort((a, b) => a - b);
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderAll() {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    const v = getPath(SITE_CONTENT, el.dataset.bind);
+    if (v != null) el.textContent = v;
   });
-
-  /* ---------- 8. 页脚年份 ---------- */
-  var yr = document.getElementById('year');
-  if (yr) yr.textContent = new Date().getFullYear();
-
-  /* ---------- 8.5 练耳 App 链接（绝对网址占位，改 supabase-config.js 的 appUrl 即可） ---------- */
-  var appUrl = (window.SITE_CONFIG && window.SITE_CONFIG.appUrl) || 'https://YOUR-APP-DOMAIN.example';
-  document.querySelectorAll('a[data-app-link]').forEach(function (a) { a.href = appUrl; });
-
-  /* ==========================================================
-     9. 登录 / 权限 / 云端留言 / 管理员编辑
-     ========================================================== */
-  var Auth = window.Auth;
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-  function fmtTime(ts) {
-    var d = new Date(ts);
-    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-  function toast(msg) {
-    var t = document.createElement('div');
-    t.className = 'toast';
-    t.textContent = msg;
-    document.body.appendChild(t);
-    setTimeout(function () { t.classList.add('show'); }, 10);
-    setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 2200);
-  }
-
-  // —— 登录弹窗 ——
-  var authModal = document.getElementById('auth-modal');
-  var authForm = document.getElementById('auth-form');
-  var authEmail = document.getElementById('auth-email');
-  var authPassword = document.getElementById('auth-password');
-  var authName = document.getElementById('auth-name');
-  var authNameField = document.getElementById('auth-name-field');
-  var authTitle = document.getElementById('auth-title');
-  var authSub = document.getElementById('auth-sub');
-  var authMsg = document.getElementById('auth-msg');
-  var authTip = document.getElementById('auth-tip');
-  var authSwitch = document.getElementById('auth-switch');
-  var authSwitchText = document.getElementById('auth-switch-text');
-  var authSubmit = document.getElementById('auth-submit');
-  var authClose = document.getElementById('auth-close');
-  var authMode = 'signin';
-
-  function setAuthMsg(msg) { if (authMsg) authMsg.textContent = msg || ''; }
-  function openAuth(mode) {
-    authMode = mode || 'signin';
-    setAuthMsg('');
-    var isSignup = authMode === 'signup';
-    if (authTitle) authTitle.textContent = isSignup ? '创建账号' : '欢迎回来';
-    if (authSub) authSub.textContent = isSignup ? '注册后即可留言互动' : '登录后即可留言互动';
-    if (authSubmit) authSubmit.textContent = isSignup ? '注 册' : '登 录';
-    if (authSwitchText) authSwitchText.textContent = isSignup ? '已有账号？' : '还没有账号？';
-    if (authSwitch) authSwitch.textContent = isSignup ? '直接登录' : '立即注册';
-    if (authNameField) authNameField.hidden = !isSignup;
-    if (authTip) {
-      authTip.textContent = Auth.configured ? '云端账号 · 数据将同步到 Supabase' : '本地模式 · 未连接云端（数据仅存本机）';
-    }
-    if (authModal) authModal.hidden = false;
-    if (authEmail) authEmail.focus();
-  }
-  function closeAuth() { if (authModal) authModal.hidden = true; }
-
-  if (authClose) authClose.addEventListener('click', closeAuth);
-  if (authModal) authModal.addEventListener('click', function (e) { if (e.target === authModal) closeAuth(); });
-  if (authSwitch) authSwitch.addEventListener('click', function (e) { e.preventDefault(); openAuth(authMode === 'signup' ? 'signin' : 'signup'); });
-
-  if (authForm) authForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var email = (authEmail && authEmail.value || '').trim();
-    var password = (authPassword && authPassword.value || '');
-    var name = (authName && authName.value || '').trim();
-    if (!email) { setAuthMsg('请输入邮箱'); return; }
-    if (password.length < 6) { setAuthMsg('密码至少需要 6 位'); return; }
-    var btn = authSubmit;
-    if (btn) { btn.disabled = true; btn.textContent = '处理中…'; }
-    setAuthMsg('');
-    var p = authMode === 'signup' ? Auth.signUp(email, password, name) : Auth.signIn(email, password);
-    p.then(function (r) {
-      if (r && r.needsConfirmation) {
-        closeAuth();
-        toast('注册成功，请先到邮箱里点确认链接后再登录');
-        return;
+  document.querySelectorAll('[data-bind-img]').forEach(el => {
+    const v = getPath(SITE_CONTENT, el.dataset.bindImg);
+    if (v && v.trim()) {
+      el.src = v;
+      el.style.display = 'block';
+      const ph = el.parentElement.querySelector('.photo-placeholder');
+      if (ph) ph.remove();
+    } else {
+      el.style.display = 'none';
+      if (!el.parentElement.querySelector('.photo-placeholder')) {
+        const ph = document.createElement('div');
+        ph.className = 'photo-placeholder';
+        ph.textContent = (SITE_CONTENT.profile.name || '·').slice(0, 1);
+        el.parentElement.insertBefore(ph, el.nextSibling);
       }
-      closeAuth();
-      toast(authMode === 'signup' ? '注册成功，欢迎！' : '登录成功，欢迎回来！');
-    }).catch(function (err) {
-      setAuthMsg(err && err.message ? err.message : '操作失败，请稍后重试');
-    }).then(function () {
-      if (btn) { btn.disabled = false; }
+    }
+  });
+
+  const tg = document.getElementById('toolGrid');
+  tg.innerHTML = '';
+  SITE_CONTENT.tools.forEach((t, i) => {
+    const isLive = t.status === 'live';
+    const card = document.createElement(isLive ? 'a' : 'div');
+    card.className = 'tool-card ' + t.status;
+    if (isLive) { card.href = t.url || '#'; card.target = '_blank'; card.rel = 'noopener'; }
+    card.innerHTML = `
+      <span class="badge" data-bind="tools.${i}.badge">${t.badge || ''}</span>
+      <h3 data-bind="tools.${i}.title">${t.title || ''}</h3>
+      <p data-bind="tools.${i}.desc">${t.desc || ''}</p>
+      <span class="go">${isLive ? '进入练习 →' : '即将上线'}</span>
+    `;
+    tg.appendChild(card);
+  });
+
+  const renderCV = (arr, id, prefix) => {
+    const box = document.getElementById(id);
+    box.innerHTML = '';
+    arr.forEach((item, i) => {
+      const el = document.createElement('div');
+      el.className = 'tl-item';
+      el.innerHTML = `
+        <time data-bind="${prefix}.${i}.time">${item.time || ''}</time>
+        <b data-bind="${prefix}.${i}.title">${item.title || ''}</b>
+        ${item.desc ? `<p data-bind="${prefix}.${i}.desc">${item.desc}</p>` : ''}
+      `;
+      box.appendChild(el);
+    });
+  };
+  renderCV(SITE_CONTENT.cv.study, 'cvStudy', 'cv.study');
+  renderCV(SITE_CONTENT.cv.work, 'cvWork', 'cv.work');
+
+  const nf = document.getElementById('newsFeed');
+  nf.innerHTML = '';
+  SITE_CONTENT.news.forEach((n, i) => {
+    const el = document.createElement('div');
+    el.className = 'feed-item';
+    el.innerHTML = `
+      <div class="feed-date" data-bind="news.${i}.date">${n.date || ''}</div>
+      <div class="feed-title" data-bind="news.${i}.title">${n.title || ''}</div>
+      <div class="feed-tag" data-bind="news.${i}.tag">${n.tag || ''}</div>
+    `;
+    nf.appendChild(el);
+  });
+
+  bindTermSettings();
+  renderWeekSchedule();
+  initUtterances();
+
+  if (document.body.classList.contains('edit-mode')) bindEditables();
+}
+
+/* ============================================================
+   教学日历
+   ============================================================ */
+let viewingWeek = null;
+
+function getCurrentWeek(term) {
+  const start = parseLocalDate(term.startDate);
+  if (!start) return 1;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.floor((today - start) / 86400000);
+  const w = Math.floor(diff / 7) + 1;
+  return Math.max(1, Math.min(term.totalWeeks || 1, w));
+}
+function getViewingWeek(term) {
+  return viewingWeek != null ? viewingWeek : getCurrentWeek(term);
+}
+function getWeekRange(term, weekNo) {
+  const start = parseLocalDate(term.startDate);
+  const ws = new Date(start);
+  ws.setDate(ws.getDate() + (weekNo - 1) * 7);
+  const we = new Date(ws);
+  we.setDate(we.getDate() + 6);
+  return { start: ws, end: we };
+}
+
+function renderWeekSchedule() {
+  const term = SITE_CONTENT.calendar.term;
+  const periods = SITE_CONTENT.calendar.periods;
+  const schedule = SITE_CONTENT.calendar.weeklySchedule;
+  const weekNo = getViewingWeek(term);
+  const range = getWeekRange(term, weekNo);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const inRange = today >= range.start && today <= range.end;
+  const todayIdx = inRange ? (today.getDay() + 6) % 7 : -1;
+
+  document.getElementById('curWeekLabel').textContent = weekNo;
+  document.getElementById('weekRange').textContent = fmtDate(range.start) + ' – ' + fmtDate(range.end);
+
+  const grid = document.getElementById('wsGrid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateRows = 'auto repeat(' + periods.length + ', minmax(58px, auto))';
+
+  const corner = document.createElement('div');
+  corner.className = 'ws-cell head';
+  corner.textContent = '节次';
+  grid.appendChild(corner);
+
+  const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  dayNames.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'ws-cell head' + (i === todayIdx ? ' today' : '');
+    const dt = new Date(range.start);
+    dt.setDate(dt.getDate() + i);
+    el.innerHTML = d + '<small>' + fmtDate(dt) + '</small>';
+    grid.appendChild(el);
+  });
+
+  periods.forEach((p, i) => {
+    const block = getBlock(p.start);
+    const prevBlock = i > 0 ? getBlock(periods[i - 1].start) : '';
+    const isBlockFirst = i === 0 || prevBlock !== block;
+    const isGroupEnd = (p.no % 2 === 0) || i === periods.length - 1;
+
+    const label = document.createElement('div');
+    label.className = 'ws-cell period-label' + (isGroupEnd ? ' period-group-end' : '');
+    label.dataset.block = block;
+    let html = '<div class="blk"></div>';
+    if (isBlockFirst) html += `<span class="blk-name">${getBlockLabel(block)}</span>`;
+    html += `<b>${p.no}</b><small>${p.start}</small>`;
+    label.innerHTML = html;
+    grid.appendChild(label);
+
+    for (let d = 1; d <= 7; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'ws-cell';
+      cell.dataset.day = d;
+      cell.dataset.period = p.no;
+      grid.appendChild(cell);
+    }
+  });
+
+  const thisWeekCourses = schedule.filter(c => parseWeeks(c.weeks).includes(weekNo));
+  
+  const groups = {};
+  thisWeekCourses.forEach(c => {
+    const key = c.day + '-' + c.startPeriod + '-' + c.endPeriod;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(c);
+  });
+
+  Object.values(groups).forEach(group => {
+    const len = group.length;
+    group.forEach((c, index) => {
+      const startRow = periods.findIndex(p => p.no === c.startPeriod);
+      const endRow = periods.findIndex(p => p.no === c.endPeriod);
+      if (startRow < 0 || endRow < 0) return;
+      
+      const card = document.createElement('div');
+      card.className = 'ws-course' + (c.color ? ' c-' + c.color : '');
+      card.style.gridColumn = (c.day + 1) + ' / ' + (c.day + 2);
+      card.style.gridRow = (startRow + 2) + ' / ' + (endRow + 3);
+      card.dataset.courseId = c.id;
+      
+      if (len > 1) {
+        card.style.width = `calc(${100 / len}% - 6px)`;
+        if (index === 0) card.style.justifySelf = 'start';
+        else if (index === len - 1) card.style.justifySelf = 'end';
+        else card.style.justifySelf = 'center';
+      }
+
+      card.innerHTML = '<b>' + c.course + '</b>'
+        + (c.location ? '<span class="loc">' + c.location + '</span>' : '')
+        + (c.className ? '<span>' + c.className + '</span>' : '');
+      grid.appendChild(card);
     });
   });
 
-  // —— 导航登录区 ——
-  var navAuth = document.getElementById('nav-auth');
-  function renderAuthUI() {
-    if (!navAuth) return;
-    var u = Auth.getUser();
-    if (u) {
-      var isAdmin = Auth.isAdmin();
-      navAuth.innerHTML =
-        '<button class="user-chip" id="user-chip" type="button">' +
-          '<span class="user-avatar">' + escapeHtml((u.name || '访').charAt(0)) + '</span>' +
-          '<span class="user-meta"><strong>' + escapeHtml(u.name) + '</strong><small>' + (isAdmin ? '超级管理员' : '访客') + '</small></span>' +
-          '<i class="fas fa-chevron-down chev"></i>' +
-        '</button>' +
-        '<div class="user-menu" id="user-menu">' +
-          '<button id="logout-btn" type="button"><i class="fas fa-sign-out-alt"></i> 退出登录</button>' +
-        '</div>';
-      var chip = document.getElementById('user-chip');
-      var menu = document.getElementById('user-menu');
-      chip.addEventListener('click', function (e) { e.stopPropagation(); menu.classList.toggle('open'); });
-      document.getElementById('logout-btn').addEventListener('click', function () { menu.classList.remove('open'); Auth.signOut(); });
-    } else {
-      navAuth.innerHTML = '<button class="nav-login" id="nav-login" type="button"><i class="fas fa-user"></i> 登录</button>';
-      document.getElementById('nav-login').addEventListener('click', function () { openAuth('signin'); });
-    }
-    updateGuestbookUI();
-  }
-  document.addEventListener('click', function (e) {
-    var menu = document.getElementById('user-menu');
-    if (menu && menu.classList.contains('open') && !e.target.closest('.nav-auth')) menu.classList.remove('open');
-  });
-
-  // —— 留言板 ——
-  var gbForm = document.getElementById('gb-form');
-  var gbList = document.getElementById('gb-list');
-  var gbName = document.getElementById('gb-name');
-  var gbMsg = document.getElementById('gb-msg');
-  var gbEmpty = document.getElementById('gb-empty');
-  var gbCount = document.getElementById('gb-count');
-  var gbHint = document.getElementById('gb-hint');
-  var gbSubmit = document.getElementById('gb-submit');
-  var gbPrompt = document.getElementById('gb-login-prompt');
-  var gbLoginLink = document.getElementById('gb-login-link');
-
-  function updateGuestbookUI() {
-    var u = Auth.getUser();
-    if (gbPrompt) gbPrompt.classList.toggle('show', !u);
-    if (gbSubmit) gbSubmit.disabled = !u;
-    if (u && gbName && !gbName.value) gbName.value = u.name || '';
-    if (gbHint) gbHint.innerHTML = '<i class="fas fa-circle-info"></i> ' +
-      (Auth.configured ? '留言将公开发布，所有访客可见' : '本地模式 · 留言仅存本机浏览器');
-  }
-  function renderGuestbook() {
-    Auth.getMessages().then(function (data) {
-      if (!gbList) return;
-      gbList.innerHTML = '';
-      var list = data || [];
-      if (gbCount) gbCount.textContent = list.length;
-      if (!list.length) { if (gbEmpty) gbEmpty.style.display = 'block'; return; }
-      if (gbEmpty) gbEmpty.style.display = 'none';
-      var isAdmin = Auth.isAdmin();
-      list.forEach(function (m) {
-        var el = document.createElement('div');
-        el.className = 'gb-item';
-        el.innerHTML =
-          '<div class="gb-avatar">' + escapeHtml((m.name || '匿').trim().charAt(0)) + '</div>' +
-          '<div class="gb-body">' +
-            '<div class="gb-meta"><strong>' + escapeHtml(m.name || '匿名') + '</strong><span>' + escapeHtml(fmtTime(m.time)) + '</span></div>' +
-            '<p class="gb-text">' + escapeHtml(m.message) + '</p>' +
-          '</div>' +
-          (isAdmin ? '<button class="gb-del" data-id="' + m.id + '" title="删除">×</button>' : '');
-        gbList.appendChild(el);
+  if (editOn) {
+    grid.querySelectorAll('.ws-cell:not(.head):not(.period-label)').forEach(cell => {
+      cell.addEventListener('click', e => {
+        if (e.target.closest('.ws-course')) return;
+        openCourseEditor(null, {
+          day: Number(cell.dataset.day),
+          startPeriod: Number(cell.dataset.period),
+          endPeriod: Number(cell.dataset.period)
+        });
+      });
+    });
+    grid.querySelectorAll('.ws-course').forEach(card => {
+      card.addEventListener('click', e => {
+        e.stopPropagation();
+        const c = schedule.find(x => x.id === card.dataset.courseId);
+        if (c) openCourseEditor(c);
       });
     });
   }
-  if (gbForm) gbForm.addEventListener('submit', function (e) {
+
+  renderWeekEvents(weekNo, range);
+}
+
+function renderWeekEvents(weekNo, range) {
+  const list = document.getElementById('weekEventsList');
+  list.innerHTML = '';
+  const all = SITE_CONTENT.calendar.events || [];
+  const startT = range.start.getTime();
+  const endT = range.end.getTime();
+
+  const matched = all.filter(ev => {
+    if (ev.week != null && ev.day != null) return ev.week === weekNo;
+    if (ev.date) {
+      const d = parseLocalDate(ev.date);
+      if (!d) return false;
+      const t = d.getTime();
+      return t >= startT && t <= endT;
+    }
+    return false;
+  });
+
+  if (matched.length === 0) {
+    list.innerHTML = '<div class="we-empty">本周暂无事件</div>';
+    return;
+  }
+
+  matched.sort((a, b) => {
+    const da = a.date ? parseLocalDate(a.date) : new Date(startT + (a.day - 1) * 86400000);
+    const db = b.date ? parseLocalDate(b.date) : new Date(startT + (b.day - 1) * 86400000);
+    return da - db;
+  });
+
+  const weekCn = ['日', '一', '二', '三', '四', '五', '六'];
+  matched.forEach(ev => {
+    let label = '';
+    if (ev.date) {
+      const d = parseLocalDate(ev.date);
+      label = (d.getMonth() + 1) + '.' + d.getDate() + ' ' + weekCn[d.getDay()];
+    } else if (ev.day) {
+      const d = new Date(startT + (ev.day - 1) * 86400000);
+      label = (d.getMonth() + 1) + '.' + d.getDate() + ' ' + weekCn[d.getDay()];
+    }
+    const item = document.createElement('div');
+    item.className = 'we-item';
+    item.innerHTML = `
+      <span class="we-date">${label}${ev.time ? ' · ' + ev.time : ''}</span>
+      <span class="we-title">${ev.title}</span>
+      <span class="we-kind ${ev.kind || 'other'}">${
+        ({ exam: '考试', homework: '作业', presentation: '展示', thesis: '论文', other: '其他' })[ev.kind] || '其他'
+      }</span>
+    `;
+    if (editOn) item.addEventListener('click', () => openEventEditor(ev));
+    list.appendChild(item);
+  });
+}
+
+document.getElementById('prevWeek').addEventListener('click', () => {
+  const term = SITE_CONTENT.calendar.term;
+  viewingWeek = Math.max(1, getViewingWeek(term) - 1);
+  renderWeekSchedule();
+});
+document.getElementById('nextWeek').addEventListener('click', () => {
+  const term = SITE_CONTENT.calendar.term;
+  viewingWeek = Math.min(term.totalWeeks, getViewingWeek(term) + 1);
+  renderWeekSchedule();
+});
+document.getElementById('thisWeek').addEventListener('click', () => {
+  viewingWeek = null;
+  renderWeekSchedule();
+});
+
+function bindTermSettings() {
+  const nameEl = document.getElementById('settingName');
+  const startEl = document.getElementById('settingStart');
+  const weeksEl = document.getElementById('settingWeeks');
+  const term = SITE_CONTENT.calendar.term;
+
+  nameEl.value = term.name || '';
+  startEl.value = term.startDate || '';
+  weeksEl.value = term.totalWeeks || 1;
+
+  nameEl.oninput = () => {
+    term.name = nameEl.value;
+    document.querySelectorAll('[data-bind="calendar.term.name"]').forEach(el => el.textContent = nameEl.value);
+  };
+  startEl.oninput = () => {
+    term.startDate = startEl.value;
+    viewingWeek = null;
+    renderWeekSchedule();
+  };
+  weeksEl.oninput = () => {
+    term.totalWeeks = Math.max(1, Number(weeksEl.value) || 1);
+    viewingWeek = null;
+    renderWeekSchedule();
+  };
+}
+
+/* ============================================================
+   编辑器
+   ============================================================ */
+let calEditorFns = { save: null, del: null };
+
+function showCalEditor(title, bodyHtml, saveFn, delFn) {
+  document.getElementById('calEditorTitle').textContent = title;
+  document.getElementById('calEditorBody').innerHTML = bodyHtml;
+  document.getElementById('calEditorDelete').hidden = !delFn;
+  calEditorFns.save = saveFn;
+  calEditorFns.del = delFn;
+  document.getElementById('calEditor').hidden = false;
+}
+function closeCalEditor() {
+  document.getElementById('calEditor').hidden = true;
+  calEditorFns = { save: null, del: null };
+}
+document.getElementById('calEditorCancel').addEventListener('click', closeCalEditor);
+document.getElementById('calEditorSave').addEventListener('click', () => { if (calEditorFns.save) calEditorFns.save(); });
+document.getElementById('calEditorDelete').addEventListener('click', () => { if (calEditorFns.del) calEditorFns.del(); });
+
+function openCourseEditor(course, defaults) {
+  const isNew = !course;
+  const data = course || {
+    id: 'c' + Date.now(),
+    day: (defaults && defaults.day) || 1,
+    startPeriod: (defaults && defaults.startPeriod) || 1,
+    endPeriod: (defaults && defaults.endPeriod) || 1,
+    course: '', location: '', className: '', color: '', weeks: ''
+  };
+  const periods = SITE_CONTENT.calendar.periods;
+
+  const groups = [];
+  for (let i = 0; i < periods.length; i += 2) {
+    const a = periods[i];
+    const b = periods[i + 1] || periods[i];
+    const blkLabel = getBlockLabel(getBlock(a.start));
+    const groupNo = Math.floor(i / 2) + 1;
+    groups.push({
+      start: a.no, end: b.no,
+      label: blkLabel + groupNo + ' · 第' + a.no + (a.no === b.no ? '' : '–' + b.no) + '节'
+    });
+  }
+  const quickBtns = groups.map(g =>
+    `<button type="button" class="q-btn" data-start="${g.start}" data-end="${g.end}">${g.label}</button>`
+  ).join('');
+
+  const body = `
+    <label>课程名 <input id="edCourse" value="${data.course || ''}" placeholder="如：视唱练耳"></label>
+    <label>地点 <input id="edLocation" value="${data.location || ''}" placeholder="如：逸夫302"></label>
+    <label>班级 <input id="edClass" value="${data.className || ''}" placeholder="如：25音乐表演"></label>
+    <label>上课周次 <input id="edWeeks" value="${data.weeks || ''}" placeholder="如：1-16 或 1-4,7-9单周,10-16"></label>
+    <div style="font-size:10px;color:var(--muted);margin-top:-8px;margin-bottom:12px;">
+      支持逗号分隔、单周/双周。例如：6-7-9-11周单周 写为 6,7,9,11；10-16周 写为 10-16。
+    </div>
+    <label>快速选择整节大课</label>
+    <div class="quick-blocks" id="quickBlocks">${quickBtns}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+      <label>星期
+        <select id="edDay">
+          ${['周一','周二','周三','周四','周五','周六','周日'].map((n,i) => `<option value="${i+1}" ${data.day === i+1 ? 'selected' : ''}>${n}</option>`).join('')}
+        </select>
+      </label>
+      <label>开始节
+        <select id="edStart">
+          ${periods.map(p => `<option value="${p.no}" ${data.startPeriod === p.no ? 'selected' : ''}>第${p.no}节 ${p.start}</option>`).join('')}
+        </select>
+      </label>
+      <label>结束节
+        <select id="edEnd">
+          ${periods.map(p => `<option value="${p.no}" ${data.endPeriod === p.no ? 'selected' : ''}>第${p.no}节 ${p.end}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <label>颜色
+      <select id="edColor">
+        <option value="">默认</option>
+        <option value="blue" ${data.color === 'blue' ? 'selected' : ''}>蓝</option>
+        <option value="green" ${data.color === 'green' ? 'selected' : ''}>绿</option>
+        <option value="pink" ${data.color === 'pink' ? 'selected' : ''}>粉</option>
+        <option value="orange" ${data.color === 'orange' ? 'selected' : ''}>橙</option>
+        <option value="purple" ${data.color === 'purple' ? 'selected' : ''}>紫</option>
+      </select>
+    </label>
+  `;
+
+  const delFn = isNew ? null : () => {
+    if (!confirm('删除这门课？')) return;
+    SITE_CONTENT.calendar.weeklySchedule = SITE_CONTENT.calendar.weeklySchedule.filter(x => x.id !== data.id);
+    closeCalEditor();
+    renderWeekSchedule();
+  };
+  const saveFn = () => {
+    data.course = document.getElementById('edCourse').value.trim();
+    data.location = document.getElementById('edLocation').value.trim();
+    data.className = document.getElementById('edClass').value.trim();
+    data.weeks = document.getElementById('edWeeks').value.trim();
+    data.day = Number(document.getElementById('edDay').value);
+    data.startPeriod = Number(document.getElementById('edStart').value);
+    data.endPeriod = Number(document.getElementById('edEnd').value);
+    data.color = document.getElementById('edColor').value;
+    if (data.endPeriod < data.startPeriod) data.endPeriod = data.startPeriod;
+    if (!data.course) { alert('请填写课程名'); return; }
+    if (isNew) SITE_CONTENT.calendar.weeklySchedule.push(data);
+    closeCalEditor();
+    renderWeekSchedule();
+  };
+  showCalEditor(isNew ? '添加课程' : '编辑课程', body, saveFn, delFn);
+
+  document.querySelectorAll('#quickBlocks .q-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('edStart').value = btn.dataset.start;
+      document.getElementById('edEnd').value = btn.dataset.end;
+    });
+  });
+}
+
+function openEventEditor(event) {
+  const isNew = !event;
+  const data = event || {
+    id: 'e' + Date.now(),
+    title: '', date: '', week: null, day: null, time: '', kind: 'other'
+  };
+  const body = `
+    <label>标题 <input id="evTitle" value="${data.title || ''}" placeholder="如：音程测验"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <label>类型
+        <select id="evKind">
+          <option value="exam" ${data.kind === 'exam' ? 'selected' : ''}>考试</option>
+          <option value="homework" ${data.kind === 'homework' ? 'selected' : ''}>作业</option>
+          <option value="presentation" ${data.kind === 'presentation' ? 'selected' : ''}>展示</option>
+          <option value="thesis" ${data.kind === 'thesis' ? 'selected' : ''}>论文</option>
+          <option value="other" ${data.kind === 'other' ? 'selected' : ''}>其他</option>
+        </select>
+      </label>
+      <label>时间 <input id="evTime" value="${data.time || ''}" placeholder="如 10:00"></label>
+    </div>
+    <label>按日期 <input type="date" id="evDate" value="${data.date || ''}"></label>
+    <div style="font-size:11px;color:var(--muted);margin:-4px 0 10px;">或按周次 + 星期几</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <label>周次 <input type="number" id="evWeek" value="${data.week || ''}" min="1" max="${SITE_CONTENT.calendar.term.totalWeeks}"></label>
+      <label>星期
+        <select id="evDay">
+          <option value="">不指定</option>
+          ${['周一','周二','周三','周四','周五','周六','周日'].map((n,i) => `<option value="${i+1}" ${data.day === i+1 ? 'selected' : ''}>${n}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+  `;
+  const delFn = isNew ? null : () => {
+    if (!confirm('删除这个事件？')) return;
+    SITE_CONTENT.calendar.events = SITE_CONTENT.calendar.events.filter(x => x.id !== data.id);
+    closeCalEditor();
+    renderWeekSchedule();
+  };
+  const saveFn = () => {
+    data.title = document.getElementById('evTitle').value.trim();
+    data.kind = document.getElementById('evKind').value;
+    data.time = document.getElementById('evTime').value.trim();
+    data.date = document.getElementById('evDate').value;
+    const wk = document.getElementById('evWeek').value;
+    data.week = wk ? Number(wk) : null;
+    const dy = document.getElementById('evDay').value;
+    data.day = dy ? Number(dy) : null;
+    if (!data.title) { alert('请填写标题'); return; }
+    if (!data.date && !(data.week && data.day)) {
+      alert('请填写日期，或同时填写周次 + 星期'); return;
+    }
+    if (data.date) { data.week = null; data.day = null; }
+    if (!SITE_CONTENT.calendar.events) SITE_CONTENT.calendar.events = [];
+    if (isNew) SITE_CONTENT.calendar.events.push(data);
+    closeCalEditor();
+    renderWeekSchedule();
+  };
+  showCalEditor(isNew ? '添加事件' : '编辑事件', body, saveFn, delFn);
+}
+
+function openPeriodsEditor() {
+  const periods = SITE_CONTENT.calendar.periods;
+  const render = () => {
+    let currentBlock = '';
+    let rows = '';
+    periods.forEach((p, i) => {
+      const block = getBlock(p.start);
+      if (block !== currentBlock) {
+        currentBlock = block;
+        rows += `<div class="period-block-label">${getBlockLabel(block)}</div>`;
+      }
+      rows += `
+        <div class="period-row" data-idx="${i}">
+          <span>第${p.no}节</span>
+          <input type="time" value="${p.start}" data-field="start">
+          <input type="time" value="${p.end}" data-field="end">
+          <button title="删除本节" data-act="del">×</button>
+        </div>
+      `;
+    });
+    document.getElementById('calEditorBody').innerHTML = `
+      <div id="periodsList">${rows}</div>
+      <button id="addPeriodBtn" style="padding:7px 14px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11px;border-radius:999px;cursor:pointer;">+ 末尾添加一节</button>
+    `;
+    document.getElementById('periodsList').querySelectorAll('.period-row').forEach(row => {
+      const idx = Number(row.dataset.idx);
+      row.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => { periods[idx][inp.dataset.field] = inp.value; });
+      });
+      row.querySelector('[data-act="del"]').addEventListener('click', () => {
+        if (periods.length <= 1) { alert('至少保留一节'); return; }
+        if (!confirm(`删除第 ${periods[idx].no} 节？会同步调整已排课程的节次号。`)) return;
+        deletePeriod(idx);
+        render();
+      });
+    });
+    document.getElementById('addPeriodBtn').addEventListener('click', () => {
+      const last = periods[periods.length - 1];
+      periods.push({
+        no: periods.length + 1,
+        start: last ? last.end : "08:00",
+        end: last ? last.end : "08:45"
+      });
+      render();
+    });
+  };
+  render();
+  showCalEditor('节次设置', '', () => {
+    closeCalEditor();
+    renderWeekSchedule();
+  }, null);
+}
+
+function deletePeriod(idx) {
+  const N = SITE_CONTENT.calendar.periods[idx].no;
+  const newSchedule = [];
+  SITE_CONTENT.calendar.weeklySchedule.forEach(c => {
+    let s = c.startPeriod, e = c.endPeriod;
+    if (s > N) s--;
+    if (e >= N) e--;
+    if (s > e) return;
+    newSchedule.push({ ...c, startPeriod: s, endPeriod: e });
+  });
+  SITE_CONTENT.calendar.weeklySchedule = newSchedule;
+  SITE_CONTENT.calendar.periods.splice(idx, 1);
+  SITE_CONTENT.calendar.periods.forEach((p, i) => p.no = i + 1);
+}
+
+document.getElementById('openPeriodsBtn').addEventListener('click', openPeriodsEditor);
+document.getElementById('addEventBtn').addEventListener('click', () => openEventEditor(null));
+
+/* ============================================================
+   Utterances
+   ============================================================ */
+let utterancesLoaded = false;
+function initUtterances() {
+  if (utterancesLoaded) return;
+  const { repo, label } = SITE_CONTENT.guestbook;
+  if (!repo) return;
+  const box = document.getElementById('comments');
+  box.innerHTML = '';
+  const s = document.createElement('script');
+  s.src = "https://utteranc.es/client.js";
+  s.setAttribute("repo", repo);
+  s.setAttribute("issue-term", "pathname");
+  s.setAttribute("label", label || "guestbook");
+  s.setAttribute("theme", "github-dark");
+  s.setAttribute("crossorigin", "anonymous");
+  s.async = true;
+  box.appendChild(s);
+  utterancesLoaded = true;
+}
+
+/* ============================================================
+   编辑模式
+   ============================================================ */
+let editOn = false;
+
+function bindEditables() {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    el.contentEditable = 'true';
+    el.spellcheck = false;
+    if (el._boundEdit) return;
+    el._boundEdit = true;
+    el.addEventListener('input', () => {
+      setPath(SITE_CONTENT, el.dataset.bind, el.textContent.trim());
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); }
+    });
+  });
+  document.querySelectorAll('.photo-edit').forEach(el => el.hidden = false);
+}
+function unbindEditables() {
+  document.querySelectorAll('[data-bind]').forEach(el => el.contentEditable = 'false');
+  document.querySelectorAll('.photo-edit').forEach(el => el.hidden = true);
+}
+
+function enterEdit() {
+  if (editOn) return;
+  editOn = true;
+  document.body.classList.add('edit-mode');
+  document.getElementById('termSettings').hidden = false;
+  document.getElementById('addEventBtn').hidden = false;
+  bindEditables();
+  renderWeekSchedule();
+}
+function exitEdit() {
+  if (!editOn) return;
+  editOn = false;
+  document.body.classList.remove('edit-mode');
+  document.getElementById('termSettings').hidden = true;
+  document.getElementById('addEventBtn').hidden = true;
+  unbindEditables();
+  renderWeekSchedule();
+}
+
+document.getElementById('editToggle').addEventListener('click', () => {
+  editOn ? exitEdit() : enterEdit();
+});
+document.getElementById('btnExitEdit').addEventListener('click', exitEdit);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
     e.preventDefault();
-    var u = Auth.getUser();
-    if (!u) { openAuth('signin'); return; }
-    var msg = (gbMsg && gbMsg.value || '').trim();
-    if (!msg) { toast('请先写点什么再提交哦～'); return; }
-    var name = (gbName && gbName.value || '').trim() || (u.name || '匿名');
-    if (gbSubmit) gbSubmit.disabled = true;
-    Auth.addMessage(name, msg).then(function () {
-      if (gbMsg) gbMsg.value = '';
-      renderGuestbook();
-      toast('留言已发布');
-    }).catch(function (err) {
-      toast(err && err.message ? err.message : '发布失败，请稍后重试');
-    }).then(function () { if (gbSubmit) gbSubmit.disabled = false; });
+    editOn ? exitEdit() : enterEdit();
+  }
+  if (e.key === 'Escape') {
+    if (!document.getElementById('calEditor').hidden) { closeCalEditor(); return; }
+    if (editOn) exitEdit();
+  }
+});
+
+const photoInput = document.getElementById('photoInput');
+const portraitImg = document.getElementById('portraitImg');
+photoInput.addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataURL = ev.target.result;
+    SITE_CONTENT.profile.photo = dataURL;
+    portraitImg.src = dataURL;
+    portraitImg.style.display = 'block';
+    const ph = portraitImg.parentElement.querySelector('.photo-placeholder');
+    if (ph) ph.remove();
+  };
+  reader.readAsDataURL(file);
+});
+portraitImg.addEventListener('click', () => { if (editOn) photoInput.click(); });
+
+/* ============================================================
+   导出
+   ============================================================ */
+document.getElementById('btnExport').addEventListener('click', () => {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    setPath(SITE_CONTENT, el.dataset.bind, el.textContent.trim());
   });
-  if (gbLoginLink) gbLoginLink.addEventListener('click', function () { openAuth('signin'); });
-  if (gbList) gbList.addEventListener('click', function (e) {
-    var btn = e.target.closest('.gb-del');
-    if (!btn) return;
-    if (!window.confirm('确定删除这条留言吗？')) return;
-    var id = btn.getAttribute('data-id');
-    Auth.deleteMessage(id).then(function () { renderGuestbook(); toast('已删除'); })
-      .catch(function (err) { toast(err && err.message ? err.message : '删除失败'); });
+  const jsText = '/* 由首页编辑模式导出 · 替换仓库根目录 content.js 即可 */\nwindow.SITE_CONTENT = '
+    + JSON.stringify(SITE_CONTENT, null, 2) + ';\n';
+  document.getElementById('exportText').value = jsText;
+  document.getElementById('exportModal').classList.add('show');
+});
+document.getElementById('btnCopy').addEventListener('click', () => {
+  const ta = document.getElementById('exportText');
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(() => {
+    const btn = document.getElementById('btnCopy');
+    const old = btn.textContent;
+    btn.textContent = '已复制 ✓';
+    setTimeout(() => btn.textContent = old, 1500);
   });
+});
+document.getElementById('btnDownload').addEventListener('click', () => {
+  const blob = new Blob([document.getElementById('exportText').value], { type: 'text/javascript;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'content.js';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
 
-  // —— 管理员：内容编辑 ——
-  var defaults = {};
-  document.querySelectorAll('[data-field]').forEach(function (el) {
-    defaults[el.getAttribute('data-field')] = el.textContent.replace(/\s+/g, ' ').trim();
-  });
-  function applyOverrides() {
-    Auth.getOverrides().then(function (map) {
-      Object.keys(map || {}).forEach(function (field) {
-        var el = document.querySelector('[data-field="' + field + '"]');
-        if (el && map[field] != null) el.textContent = map[field];
-      });
-    });
-  }
-
-  var editing = false;
-  var editFab = null;
-  var editModal = null;
-  var editInput = null;
-  var editFieldLabel = null;
-  var currentField = null;
-
-  function buildEditUI() {
-    editFab = document.createElement('button');
-    editFab.type = 'button';
-    editFab.className = 'edit-fab';
-    editFab.innerHTML = '<i class="fas fa-pen"></i><span>编辑内容</span>';
-    document.body.appendChild(editFab);
-    editFab.addEventListener('click', function () { toggleEditMode(); });
-
-    editModal = document.createElement('div');
-    editModal.className = 'edit-modal';
-    editModal.hidden = true;
-    editModal.innerHTML =
-      '<div class="edit-card">' +
-        '<h4 id="edit-field-label">编辑内容</h4>' +
-        '<textarea class="gb-input" id="edit-input" rows="5"></textarea>' +
-        '<div class="edit-actions">' +
-          '<button type="button" class="btn btn-ghost" id="edit-reset">恢复默认</button>' +
-          '<button type="button" class="btn btn-gold" id="edit-save">保存</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(editModal);
-    editFieldLabel = document.getElementById('edit-field-label');
-    editInput = document.getElementById('edit-input');
-    document.getElementById('edit-save').addEventListener('click', saveEdit);
-    document.getElementById('edit-reset').addEventListener('click', resetEdit);
-    editModal.addEventListener('click', function (e) { if (e.target === editModal) closeEditor(); });
-  }
-  function setEditing(on) {
-    editing = on;
-    document.querySelectorAll('[data-field]').forEach(function (el) {
-      el.classList.toggle('editable', on);
-    });
-    if (editFab) { editFab.classList.toggle('active', on); editFab.querySelector('span').textContent = on ? '完成编辑' : '编辑内容'; }
-    if (!on) closeEditor();
-  }
-  function toggleEditMode() { setEditing(!editing); }
-  function openEditor(el) {
-    currentField = el.getAttribute('data-field');
-    if (editFieldLabel) editFieldLabel.textContent = '编辑 · ' + currentField;
-    if (editInput) editInput.value = el.textContent;
-    if (editModal) editModal.hidden = false;
-    if (editInput) editInput.focus();
-  }
-  function closeEditor() {
-    currentField = null;
-    if (editModal) editModal.hidden = true;
-  }
-  function saveEdit() {
-    if (!currentField) return;
-    var value = (editInput && editInput.value || '').trim();
-    var el = document.querySelector('[data-field="' + currentField + '"]');
-    Auth.saveOverride(currentField, value).then(function () {
-      if (el) el.textContent = value;
-      closeEditor();
-      toast('已保存');
-    }).catch(function (err) { toast(err && err.message ? err.message : '保存失败'); });
-  }
-  function resetEdit() {
-    if (!currentField) return;
-    var el = document.querySelector('[data-field="' + currentField + '"]');
-    Auth.removeOverride(currentField).then(function () {
-      if (el) el.textContent = defaults[currentField] || '';
-      closeEditor();
-      toast('已恢复默认');
-    }).catch(function (err) { toast(err && err.message ? err.message : '操作失败'); });
-  }
-  document.addEventListener('click', function (e) {
-    if (!editing) return;
-    var el = e.target.closest('[data-field]');
-    if (el) { e.preventDefault(); openEditor(el); }
-  });
-
-  // —— 启动 ——
-  function updateEditUI() {
-    if (Auth.isAdmin()) {
-      if (!editFab) buildEditUI();
-      editFab.style.display = '';
-    } else {
-      setEditing(false);
-      if (editFab) editFab.style.display = 'none';
-    }
-  }
-
-  Auth.onAuthChange(function () {
-    renderAuthUI();
-    updateEditUI();
-    renderGuestbook();
-  });
-
-  Auth.init().then(function () {
-    renderAuthUI();
-    updateEditUI();
-    applyOverrides();
-    renderGuestbook();
-  });
-})();
+renderAll();

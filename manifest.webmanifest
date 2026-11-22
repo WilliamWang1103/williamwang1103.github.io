@@ -1,16 +1,26 @@
 {
-  "name": "王向辉 · 音乐艺术空间",
-  "short_name": "王向辉音乐空间",
-  "description": "音乐教育、听觉训练研究与数字音乐创作 —— 内含音乐听觉综合训练系统（练耳 App）。",
+  "name": "王向辉 · 音乐理论教师",
+  "short_name": "王向辉音乐主页",
+  "description": "音乐理论教师 · 视唱练耳 · 内蒙古民族大学音乐学院",
   "lang": "zh-CN",
   "start_url": "./home.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#05070d",
-  "theme_color": "#05070d",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
