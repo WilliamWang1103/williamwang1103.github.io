@@ -1,4 +1,4 @@
-/* 由首页编辑模式导出 · 替换仓库根目录 content.js 即可 */
+/* 由首页「编辑模式 → 导出 content.js」生成 · 覆盖仓库根目录同名文件即可上线 */
 window.SITE_CONTENT = {
   "profile": {
     "name": "王向辉",
@@ -117,7 +117,7 @@ window.SITE_CONTENT = {
     "term": {
       "name": "2026-2027 学年 秋季学期",
       "startDate": "2026-08-31",
-      "totalWeeks": 20
+      "totalWeeks": "20"
     },
     "periods": [
       {
@@ -180,88 +180,44 @@ window.SITE_CONTENT = {
         "day": 1,
         "startPeriod": 1,
         "endPeriod": 2,
-        "weeks": "1-4,7-9单周,10-16",
+        "weeks": "1-4,7-9单周,10-18",
         "color": "orange"
       },
       {
         "id": "c2",
-        "course": "和声学1",
-        "className": "25音乐表演(38人)",
-        "location": "逸夫303",
-        "day": 1,
+        "course": "视唱练耳1(卓越)",
+        "className": "26音乐(卓越)(20人)",
+        "location": "逸夫302",
+        "day": 2,
         "startPeriod": 1,
         "endPeriod": 2,
-        "weeks": "17",
-        "color": "orange"
+        "weeks": "7,9-10",
+        "color": "green"
       },
       {
         "id": "c3",
-        "course": "和声学1",
-        "className": "25音乐表演(38人)",
-        "location": "逸夫303",
-        "day": 1,
-        "startPeriod": 1,
-        "endPeriod": 2,
-        "weeks": "18",
-        "color": "orange"
-      },
-      {
-        "id": "c4",
-        "course": "视唱练耳1",
-        "className": "26音乐(卓越)(20人)",
-        "location": "逸夫302",
-        "day": 2,
-        "startPeriod": 1,
-        "endPeriod": 2,
-        "weeks": "7",
-        "color": "pink"
-      },
-      {
-        "id": "c5",
-        "course": "视唱练耳1",
-        "className": "26音乐(卓越)(20人)",
-        "location": "逸夫302",
-        "day": 2,
-        "startPeriod": 1,
-        "endPeriod": 2,
-        "weeks": "9-10",
-        "color": "pink"
-      },
-      {
-        "id": "c6",
-        "course": "视唱练耳1",
+        "course": "视唱练耳1(卓越)",
         "className": "26音乐(卓越)(20人)",
         "location": "逸夫425",
         "day": 2,
         "startPeriod": 3,
         "endPeriod": 4,
         "weeks": "9",
-        "color": "pink"
+        "color": "green"
       },
       {
-        "id": "c7",
+        "id": "c4",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫302",
         "day": 3,
         "startPeriod": 1,
         "endPeriod": 2,
-        "weeks": "7-9单周,10-16",
+        "weeks": "7-9单周,10-16,18",
         "color": "blue"
       },
       {
-        "id": "c8",
-        "course": "视唱练耳1",
-        "className": "26音乐学3(22人)",
-        "location": "逸夫302",
-        "day": 3,
-        "startPeriod": 1,
-        "endPeriod": 2,
-        "weeks": "18",
-        "color": "blue"
-      },
-      {
-        "id": "c9",
+        "id": "c5",
         "course": "和声学1",
         "className": "25音乐表演(38人)",
         "location": "逸夫303",
@@ -272,7 +228,7 @@ window.SITE_CONTENT = {
         "color": "orange"
       },
       {
-        "id": "c10",
+        "id": "c6",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫402",
@@ -283,29 +239,29 @@ window.SITE_CONTENT = {
         "color": "blue"
       },
       {
-        "id": "c11",
-        "course": "视唱练耳1",
+        "id": "c7",
+        "course": "视唱练耳1(卓越)",
         "className": "26音乐(卓越)(20人)",
         "location": "逸夫302",
         "day": 3,
         "startPeriod": 5,
         "endPeriod": 6,
         "weeks": "13",
-        "color": "pink"
+        "color": "green"
       },
       {
-        "id": "c12",
-        "course": "视唱练耳1",
+        "id": "c8",
+        "course": "视唱练耳1(卓越)",
         "className": "26音乐(卓越)(20人)",
         "location": "逸夫302",
         "day": 3,
         "startPeriod": 7,
         "endPeriod": 8,
         "weeks": "9",
-        "color": "pink"
+        "color": "green"
       },
       {
-        "id": "c13",
+        "id": "c9",
         "course": "视唱练耳3",
         "className": "25音乐学3(31人)",
         "location": "逸夫402",
@@ -313,21 +269,21 @@ window.SITE_CONTENT = {
         "startPeriod": 7,
         "endPeriod": 8,
         "weeks": "12",
-        "color": "green"
+        "color": "pink"
       },
       {
-        "id": "c14",
-        "course": "视唱练耳1",
+        "id": "c10",
+        "course": "视唱练耳1(卓越)",
         "className": "26音乐(卓越)(20人)",
         "location": "逸夫302",
         "day": 4,
         "startPeriod": 1,
         "endPeriod": 2,
         "weeks": "6-7,9-10,12-17",
-        "color": "pink"
+        "color": "green"
       },
       {
-        "id": "c15",
+        "id": "c11",
         "course": "视唱练耳3",
         "className": "25音乐学3(31人)",
         "location": "逸夫402",
@@ -335,54 +291,32 @@ window.SITE_CONTENT = {
         "startPeriod": 7,
         "endPeriod": 8,
         "weeks": "14",
-        "color": "green"
+        "color": "pink"
       },
       {
-        "id": "c16",
+        "id": "c12",
         "course": "视唱练耳3",
         "className": "25音乐学3(31人)",
         "location": "逸夫402",
         "day": 5,
         "startPeriod": 5,
         "endPeriod": 6,
-        "weeks": "1-3,6-7,9-11单周,12-16",
-        "color": "green"
+        "weeks": "1-3,6-7,9-11单周,12-17",
+        "color": "pink"
       },
       {
-        "id": "c17",
-        "course": "视唱练耳3",
-        "className": "25音乐学3(31人)",
-        "location": "逸夫402",
-        "day": 5,
-        "startPeriod": 5,
-        "endPeriod": 6,
-        "weeks": "17",
-        "color": "green"
-      },
-      {
-        "id": "c18",
+        "id": "c13",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫303",
         "day": 5,
         "startPeriod": 7,
         "endPeriod": 8,
-        "weeks": "6-7,9-11单周,12-16",
+        "weeks": "6-7,9-11单周,12-17",
         "color": "blue"
       },
       {
-        "id": "c19",
-        "course": "视唱练耳1",
-        "className": "26音乐学3(22人)",
-        "location": "逸夫303",
-        "day": 5,
-        "startPeriod": 7,
-        "endPeriod": 8,
-        "weeks": "17",
-        "color": "blue"
-      },
-      {
-        "id": "c20",
+        "id": "c14",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫302",
@@ -393,7 +327,7 @@ window.SITE_CONTENT = {
         "color": "blue"
       },
       {
-        "id": "c21",
+        "id": "c15",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫303",
@@ -404,7 +338,7 @@ window.SITE_CONTENT = {
         "color": "blue"
       },
       {
-        "id": "c22",
+        "id": "c16",
         "course": "视唱练耳1",
         "className": "26音乐学3(22人)",
         "location": "逸夫303",
@@ -415,7 +349,7 @@ window.SITE_CONTENT = {
         "color": "blue"
       },
       {
-        "id": "c23",
+        "id": "c17",
         "course": "AI+音乐制作与民族音乐欣赏",
         "className": "39人",
         "location": "逸夫328",
@@ -426,15 +360,15 @@ window.SITE_CONTENT = {
         "color": "purple"
       },
       {
-        "id": "c24",
-        "course": "视唱练耳3",
-        "className": "25音乐学3(31人)",
-        "location": "逸夫302",
-        "day": 7,
-        "startPeriod": 5,
-        "endPeriod": 6,
-        "weeks": "9",
-        "color": "green"
+        "id": "c1797350095155",
+        "day": 4,
+        "startPeriod": 3,
+        "endPeriod": 4,
+        "course": "专业外语【26研】考试",
+        "location": "逸夫502",
+        "className": "26音研",
+        "color": "orange",
+        "weeks": "16"
       }
     ],
     "events": [
@@ -485,6 +419,33 @@ window.SITE_CONTENT = {
         "title": "毕业论文：教师评阅、优秀论文、完成",
         "date": "2027-04-30",
         "kind": "thesis"
+      },
+      {
+        "id": "e1797350207106",
+        "title": "视唱1【26卓越】考试",
+        "date": "2026-12-17",
+        "week": null,
+        "day": null,
+        "time": "7:50",
+        "kind": "exam"
+      },
+      {
+        "id": "e1797350273017",
+        "title": "专业外语【26音研】考试",
+        "date": "2026-12-17",
+        "week": null,
+        "day": null,
+        "time": "9:50",
+        "kind": "exam"
+      },
+      {
+        "id": "e1797350339536",
+        "title": "视唱3【25学3】考试",
+        "date": "2026-12-18",
+        "week": null,
+        "day": null,
+        "time": "14:30",
+        "kind": "exam"
       }
     ],
     "thesis": [
