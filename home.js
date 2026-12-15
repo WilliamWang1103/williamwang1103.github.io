@@ -109,6 +109,39 @@ const DEFAULT_CONTENT = {
       { id: "e6", title: "毕业论文：2-N稿截止", date: "2027-03-30", kind: "thesis" },
       { id: "e7", title: "毕业论文：终稿、答辩", date: "2027-04-15", kind: "thesis" },
       { id: "e8", title: "毕业论文：教师评阅、优秀论文、完成", date: "2027-04-30", kind: "thesis" }
+    ],
+    /* 论文指导：分组 → 起止 → 节点 → 学生 */
+    thesis: [
+      {
+        group: "毕业设计",
+        start: "2026-10-16",
+        end: "2027-04-30",
+        milestones: [
+          { label: "选题开题", date: "2026-11-30" },
+          { label: "一稿", date: "2027-01-15" },
+          { label: "二稿", date: "2027-03-30" },
+          { label: "答辩", date: "2027-04-15" }
+        ],
+        students: [
+          { name: "于长平", id: "239140141056" },
+          { name: "高心怡", id: "239140141065" },
+          { name: "森敦", id: "239140142022" }
+        ]
+      },
+      {
+        group: "学年论文",
+        start: "2026-10-20",
+        end: "2027-01-05",
+        milestones: [
+          { label: "分配导师", date: "2026-10-20" },
+          { label: "终稿评阅", date: "2027-01-05" }
+        ],
+        students: [
+          { name: "李婷", id: "249140141091" },
+          { name: "武天宇", id: "249140141008" },
+          { name: "包文婷", id: "249140141030" }
+        ]
+      }
     ]
   },
   guestbook: { repo: "WilliamWang1103/williamwang1103.github.io", label: "💬 guestbook" },
@@ -118,9 +151,39 @@ const DEFAULT_CONTENT = {
   }
 };
 
-const SITE_CONTENT = (typeof window.SITE_CONTENT !== "undefined")
-  ? window.SITE_CONTENT
-  : JSON.parse(JSON.stringify(DEFAULT_CONTENT));
+/* 本机草稿优先于线上 content.js：编辑改完立刻落 localStorage，刷新不丢 */
+const DRAFT_KEY = 'music_site_content_v2';
+function readDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    return o && o.content ? o : null;
+  } catch (e) { return null; }
+}
+const DRAFT = readDraft();
+
+const SITE_CONTENT = DRAFT
+  ? DRAFT.content
+  : (typeof window.SITE_CONTENT !== "undefined")
+    ? window.SITE_CONTENT
+    : JSON.parse(JSON.stringify(DEFAULT_CONTENT));
+
+/* 旧草稿缺新字段时用默认值补齐（只补对象里缺失的键，不动数组） */
+function fillMissing(target, def) {
+  Object.keys(def).forEach(k => {
+    if (!(k in target) || target[k] == null) {
+      target[k] = JSON.parse(JSON.stringify(def[k]));
+    } else if (
+      def[k] && typeof def[k] === 'object' && !Array.isArray(def[k]) &&
+      target[k] && typeof target[k] === 'object' && !Array.isArray(target[k])
+    ) {
+      fillMissing(target[k], def[k]);
+    }
+  });
+  return target;
+}
+fillMissing(SITE_CONTENT, DEFAULT_CONTENT);
 
 /* ============================================================
    工具函数
@@ -265,6 +328,7 @@ function renderAll() {
   });
 
   bindTermSettings();
+  renderThesis();
   renderWeekSchedule();
   initUtterances();
 
@@ -411,6 +475,7 @@ function renderWeekSchedule() {
   }
 
   renderWeekEvents(weekNo, range);
+  renderCalStats();
 }
 
 function renderWeekEvents(weekNo, range) {
@@ -465,6 +530,238 @@ function renderWeekEvents(weekNo, range) {
     list.appendChild(item);
   });
 }
+
+/* ============================================================
+   概览：课程完成率环 / 本周课时 / 下一节课
+   ============================================================ */
+function nowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+function periodMinutes(t) {
+  const [h, m] = String(t || '00:00').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+function todayWeekday() { return (new Date().getDay() + 6) % 7 + 1; }
+
+function renderCalStats() {
+  const box = document.getElementById('calStats');
+  if (!box) return;
+  const cal = SITE_CONTENT.calendar;
+  const term = cal.term;
+  const periods = cal.periods || [];
+  const weekNo = getViewingWeek(term);
+  const isCurrentWeek = weekNo === getCurrentWeek(term);
+  const courses = (cal.weeklySchedule || []).filter(c => parseWeeks(c.weeks).includes(weekNo));
+
+  let total = 0, done = 0;
+  const wd = todayWeekday(), nm = nowMinutes();
+  courses.forEach(c => {
+    const n = Math.max(1, (c.endPeriod || c.startPeriod) - c.startPeriod + 1);
+    total += n;
+    if (!isCurrentWeek) return;
+    if (c.day < wd) done += n;
+    else if (c.day === wd) {
+      const p = periods.find(x => x.no === c.endPeriod);
+      if (p && periodMinutes(p.end) <= nm) done += n;
+    }
+  });
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  const R = 30, C = 2 * Math.PI * R;
+  const offset = C * (1 - pct / 100);
+
+  /* 下一节课：从今天此刻往后找，找不到就顺延到下一周 */
+  let next = null, nextWhen = '';
+  const scan = (weekOffset) => {
+    const wk = weekNo + weekOffset;
+    if (wk < 1 || wk > (term.totalWeeks || 999)) return;
+    const list = (cal.weeklySchedule || [])
+      .filter(c => parseWeeks(c.weeks).includes(wk))
+      .sort((a, b) => (a.day - b.day) || (a.startPeriod - b.startPeriod));
+    for (const c of list) {
+      if (weekOffset > 0) { next = c; nextWhen = '下周'; return; }
+      const p = periods.find(x => x.no === c.startPeriod);
+      if (!p) continue;
+      const sm = periodMinutes(p.start);
+      if (c.day > wd || (c.day === wd && sm > nm)) {
+        next = c; nextWhen = c.day === wd ? '今天' : ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'][c.day];
+        return;
+      }
+    }
+  };
+  scan(0);
+  if (!next) scan(1);
+
+  let nextHtml = '<div class="stat-card next-card"><span class="sc-k">下一节课</span><b class="sc-empty">本周已无课</b><span class="sc-sub">可查看其他周次</span></div>';
+  if (next) {
+    const p = periods.find(x => x.no === next.startPeriod);
+    const span = next.endPeriod - next.startPeriod + 1;
+    nextHtml = `<div class="stat-card next-card">
+      <span class="sc-k">下一节课 · ${nextWhen}</span>
+      <b>${next.course}</b>
+      <span class="sc-sub">${nextWhen === '今天' ? '第' + next.startPeriod + '–' + next.endPeriod + '节' : (nextWhen.includes('周') ? nextWhen + ' 第' + next.startPeriod + '–' + next.endPeriod + '节' : '第' + next.startPeriod + '–' + next.endPeriod + '节')}${p ? ' · ' + p.start : ''}${next.location ? ' · ' + next.location : ''}${span > 1 ? '' : ''}</span>
+    </div>`;
+  }
+
+  box.innerHTML = `
+    <div class="stat-card ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="ring-bg" cx="40" cy="40" r="${R}"/>
+          <circle class="ring-fg" cx="40" cy="40" r="${R}" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${offset.toFixed(1)}"/>
+        </svg>
+        <div class="ring-label"><b>${pct}%</b><span>完成率</span></div>
+      </div>
+      <span class="sc-k">本周课程</span>
+      <span class="sc-sub">${isCurrentWeek ? done + ' / ' + total + ' 课时' : '非本周 · ' + total + ' 课时'}</span>
+    </div>
+    <div class="stat-card">
+      <span class="sc-k">第 ${weekNo} 周</span>
+      <b>${courses.length} 门 / ${total} 课时</b>
+      <span class="sc-sub">${isCurrentWeek ? '按当前时刻统计' : '查看中的周次'}</span>
+    </div>
+    ${nextHtml}
+  `;
+}
+
+/* ============================================================
+   论文进度
+   ============================================================ */
+function fmtShortDate(s) {
+  const d = parseLocalDate(s);
+  return d ? (String(d.getFullYear()).slice(2) + '.' + (d.getMonth() + 1) + '.' + d.getDate()) : '';
+}
+function renderThesis() {
+  const box = document.getElementById('thesisList');
+  if (!box) return;
+  const groups = SITE_CONTENT.calendar.thesis || [];
+  box.innerHTML = '';
+  if (!groups.length) {
+    box.innerHTML = '<div class="we-empty">暂无论文组</div>';
+    return;
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  groups.forEach((g, gi) => {
+    const st = parseLocalDate(g.start), en = parseLocalDate(g.end);
+    let pct = 0, leftTxt = '';
+    if (st && en) {
+      const span = en - st;
+      const passed = today - st;
+      pct = span > 0 ? Math.round(Math.min(100, Math.max(0, passed / span * 100))) : 100;
+      const days = Math.round((en - today) / 86400000);
+      leftTxt = days > 0 ? '剩 ' + days + ' 天' : (days === 0 ? '今日截止' : '已到期');
+    }
+    const miles = (g.milestones || []).map(m => {
+      const d = parseLocalDate(m.date);
+      const done = d && d <= today;
+      return `<span class="tg-mile${done ? ' passed' : ''}">${m.label} ${fmtShortDate(m.date)}</span>`;
+    }).join('');
+
+    const rows = (g.students || []).map((s, si) => `
+      <div class="student-row">
+        <span class="s-name" data-bind="calendar.thesis.${gi}.students.${si}.name">${s.name || ''}</span>
+        <span class="s-id" data-bind="calendar.thesis.${gi}.students.${si}.id">${s.id || ''}</span>
+      </div>`).join('');
+
+    const el = document.createElement('div');
+    el.className = 'thesis-group';
+    el.innerHTML = `
+      <h5><b data-bind="calendar.thesis.${gi}.group">${g.group}</b><span>${fmtShortDate(g.start)} – ${fmtShortDate(g.end)}</span></h5>
+      <div class="tg-bar"><i style="width:${pct}%"></i></div>
+      <div class="tg-meta"><span>已进行 ${pct}%</span><span>${leftTxt}</span></div>
+      <div class="tg-miles">${miles}</div>
+      ${rows}
+    `;
+    box.appendChild(el);
+  });
+}
+
+/* ============================================================
+   课堂计时器
+   ============================================================ */
+const timer = { total: 0, left: 0, id: null };
+const timerDisplay = document.getElementById('timerDisplay');
+const timerHint = document.getElementById('timerHint');
+const timerStartBtn = document.getElementById('timerStart');
+
+function fmtClock(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function paintTimer() {
+  timerDisplay.textContent = fmtClock(timer.left);
+  const running = !!timer.id;
+  timerStartBtn.textContent = running ? '暂停' : (timer.left > 0 && timer.left < timer.total ? '继续' : '开始');
+  document.body.classList.toggle('timer-running', running);
+}
+function beep() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    [0, 0.28].forEach(offset => {
+      const o = ctx.createOscillator(), gain = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 880;
+      o.connect(gain); gain.connect(ctx.destination);
+      const t0 = ctx.currentTime + offset;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+      o.start(t0); o.stop(t0 + 0.26);
+    });
+    setTimeout(() => ctx.close(), 1200);
+  } catch (e) {}
+}
+function stopTimer() {
+  if (timer.id) clearInterval(timer.id);
+  timer.id = null;
+  paintTimer();
+}
+function startTimer() {
+  if (timer.id) { stopTimer(); timerHint.textContent = '已暂停'; return; }
+  if (timer.left <= 0) { timerHint.textContent = '先选一个时长'; return; }
+  timer.id = setInterval(() => {
+    timer.left -= 1;
+    if (timer.left <= 0) {
+      timer.left = 0;
+      stopTimer();
+      timerHint.textContent = '时间到';
+      beep();
+      return;
+    }
+    paintTimer();
+  }, 1000);
+  paintTimer();
+  timerHint.textContent = '计时中';
+}
+document.getElementById('timerPresets').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-min]');
+  if (!btn) return;
+  stopTimer();
+  timer.total = Number(btn.dataset.min) * 60;
+  timer.left = timer.total;
+  document.querySelectorAll('#timerPresets button').forEach(b => b.classList.toggle('on', b === btn));
+  timerHint.textContent = btn.dataset.min + ' 分钟';
+  paintTimer();
+});
+timerStartBtn.addEventListener('click', startTimer);
+document.getElementById('timerReset').addEventListener('click', () => {
+  stopTimer();
+  timer.left = timer.total;
+  timerHint.textContent = timer.total ? '已重置' : '选一个时长，按开始';
+  paintTimer();
+});
+setInterval(() => {
+  const el = document.getElementById('timerNow');
+  if (!el) return;
+  const d = new Date();
+  el.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}, 15000);
 
 document.getElementById('prevWeek').addEventListener('click', () => {
   const term = SITE_CONTENT.calendar.term;
@@ -596,6 +893,7 @@ function openCourseEditor(course, defaults) {
   const delFn = isNew ? null : () => {
     if (!confirm('删除这门课？')) return;
     SITE_CONTENT.calendar.weeklySchedule = SITE_CONTENT.calendar.weeklySchedule.filter(x => x.id !== data.id);
+    touch();
     closeCalEditor();
     renderWeekSchedule();
   };
@@ -611,6 +909,7 @@ function openCourseEditor(course, defaults) {
     if (data.endPeriod < data.startPeriod) data.endPeriod = data.startPeriod;
     if (!data.course) { alert('请填写课程名'); return; }
     if (isNew) SITE_CONTENT.calendar.weeklySchedule.push(data);
+    touch();
     closeCalEditor();
     renderWeekSchedule();
   };
@@ -659,6 +958,7 @@ function openEventEditor(event) {
   const delFn = isNew ? null : () => {
     if (!confirm('删除这个事件？')) return;
     SITE_CONTENT.calendar.events = SITE_CONTENT.calendar.events.filter(x => x.id !== data.id);
+    touch();
     closeCalEditor();
     renderWeekSchedule();
   };
@@ -678,6 +978,7 @@ function openEventEditor(event) {
     if (data.date) { data.week = null; data.day = null; }
     if (!SITE_CONTENT.calendar.events) SITE_CONTENT.calendar.events = [];
     if (isNew) SITE_CONTENT.calendar.events.push(data);
+    touch();
     closeCalEditor();
     renderWeekSchedule();
   };
@@ -717,6 +1018,7 @@ function openPeriodsEditor() {
         if (periods.length <= 1) { alert('至少保留一节'); return; }
         if (!confirm(`删除第 ${periods[idx].no} 节？会同步调整已排课程的节次号。`)) return;
         deletePeriod(idx);
+        touch();
         render();
       });
     });
@@ -727,6 +1029,7 @@ function openPeriodsEditor() {
         start: last ? last.end : "08:00",
         end: last ? last.end : "08:45"
       });
+      touch();
       render();
     });
   };
@@ -849,6 +1152,7 @@ photoInput.addEventListener('change', e => {
     portraitImg.style.display = 'block';
     const ph = portraitImg.parentElement.querySelector('.photo-placeholder');
     if (ph) ph.remove();
+    touch();
   };
   reader.readAsDataURL(file);
 });
@@ -884,5 +1188,266 @@ document.getElementById('btnDownload').addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
+
+/* ============================================================
+   保存（localStorage 草稿）—— 刷新不丢
+   ============================================================ */
+let saveTimer = null;
+let dirty = false;
+const saveStateEl = document.getElementById('saveState');
+
+function setSaveState(kind, at) {
+  if (!saveStateEl) return;
+  if (kind === 'dirty') {
+    saveStateEl.hidden = false;
+    saveStateEl.className = 'save-state dirty';
+    saveStateEl.textContent = '● 未保存';
+    return;
+  }
+  if (kind === 'error') {
+    saveStateEl.hidden = false;
+    saveStateEl.className = 'save-state error';
+    saveStateEl.textContent = '⚠ 存储被拒绝';
+    return;
+  }
+  saveStateEl.hidden = false;
+  saveStateEl.className = 'save-state';
+  const d = at ? new Date(at) : new Date();
+  saveStateEl.textContent = '✓ 已保存 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function saveDraft() {
+  try {
+    const at = Date.now();
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: at, content: SITE_CONTENT }));
+    dirty = false;
+    setSaveState('saved', at);
+    updateDraftInfo();
+    return true;
+  } catch (e) {
+    setSaveState('error');
+    return false;
+  }
+}
+
+function touch() {
+  dirty = true;
+  setSaveState('dirty');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 600);
+}
+
+/* 编辑模式下任何输入都算改动；按钮类操作单独调用 touch() */
+document.addEventListener('input', e => {
+  if (editOn && e.target.closest('#calEditor') === null) touch();
+});
+window.addEventListener('pagehide', () => { if (dirty) saveDraft(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) saveDraft(); });
+
+if (DRAFT && DRAFT.savedAt) setSaveState('saved', DRAFT.savedAt);
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    setPath(SITE_CONTENT, el.dataset.bind, el.textContent.trim());
+  });
+  clearTimeout(saveTimer);
+  if (saveDraft()) {
+    const b = document.getElementById('btnSave');
+    const old = b.textContent;
+    b.textContent = '已保存 ✓';
+    setTimeout(() => b.textContent = old, 1200);
+  } else {
+    alert('浏览器拒绝了本地存储（可能开了无痕模式）。请用普通窗口打开，或用「导出 content.js」备份。');
+  }
+});
+
+/* ============================================================
+   导入 / 备份
+   ============================================================ */
+const importModal = document.getElementById('importModal');
+
+function deepMerge(target, src) {
+  Object.keys(src).forEach(k => {
+    const v = src[k];
+    if (Array.isArray(v)) target[k] = v;
+    else if (v && typeof v === 'object') {
+      if (!target[k] || typeof target[k] !== 'object' || Array.isArray(target[k])) target[k] = {};
+      deepMerge(target[k], v);
+    } else target[k] = v;
+  });
+  return target;
+}
+
+function applyImport(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('不是有效的 JSON 对象');
+  let payload = obj;
+  if (obj.content && typeof obj.content === 'object') payload = obj.content; // 支持备份文件
+  const hasCal = payload.calendar && typeof payload.calendar === 'object';
+  const hasOther = ['profile', 'tools', 'cv', 'news', 'guestbook', 'footer'].some(k => k in payload);
+  if (!hasCal && !hasOther) throw new Error('没找到 calendar / profile 等字段，格式不对');
+
+  /* 课时表整表替换前先确认，避免只导入一部分把原来的课覆盖掉 */
+  const incoming = payload.calendar && Array.isArray(payload.calendar.weeklySchedule) ? payload.calendar.weeklySchedule : null;
+  const current = (SITE_CONTENT.calendar.weeklySchedule || []).length;
+  if (incoming && current > 0 && incoming.length < current) {
+    if (!confirm('导入的课时表只有 ' + incoming.length + ' 门课，当前有 ' + current + ' 门。\n导入会整表替换（不是追加）。继续？')) {
+      throw new Error('已取消');
+    }
+  }
+
+  deepMerge(SITE_CONTENT, payload);
+  fillMissing(SITE_CONTENT, DEFAULT_CONTENT);
+  saveDraft();
+  renderAll();
+  if (editOn) bindEditables();
+  return payload.calendar && payload.calendar.weeklySchedule
+    ? payload.calendar.weeklySchedule.length + ' 门课'
+    : '内容已合并';
+}
+
+function openImport() {
+  importModal.hidden = false;
+  updateDraftInfo();
+}
+function closeImport() { importModal.hidden = true; }
+
+document.getElementById('btnImport').addEventListener('click', openImport);
+document.getElementById('importClose').addEventListener('click', closeImport);
+importModal.addEventListener('click', e => { if (e.target === importModal) closeImport(); });
+
+importModal.querySelectorAll('.import-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    importModal.querySelectorAll('.import-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    importModal.querySelectorAll('.import-pane').forEach(p => {
+      p.hidden = p.dataset.pane !== btn.dataset.tab;
+    });
+  });
+});
+
+document.getElementById('doImportJson').addEventListener('click', () => {
+  const raw = document.getElementById('importJson').value.trim();
+  if (!raw) { alert('先粘贴 JSON'); return; }
+  try {
+    const obj = JSON.parse(raw);
+    const msg = applyImport(obj);
+    alert('导入成功：' + msg + '。已保存到本机，可直接在课时表里手动调整。');
+    closeImport();
+  } catch (e) {
+    alert('导入失败：' + e.message);
+  }
+});
+
+document.getElementById('importFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    let txt = String(ev.target.result || '');
+    txt = txt.replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '');
+    const m = txt.match(/=\s*([\s\S]*?);?\s*$/);
+    if (m) txt = m[1];
+    try {
+      const obj = JSON.parse(txt);
+      const msg = applyImport(obj);
+      alert('导入成功：' + msg + '。已保存到本机。');
+      closeImport();
+    } catch (err) {
+      document.getElementById('importJson').value = txt;
+      alert('文件不是纯 JSON，已填入文本框，可手动检查后点「解析并导入」。');
+    }
+  };
+  r.readAsText(f, 'utf-8');
+});
+
+document.getElementById('importImage').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = document.getElementById('importPreview');
+    img.src = ev.target.result;
+    img.hidden = false;
+  };
+  r.readAsDataURL(f);
+});
+
+document.getElementById('copyPrompt').addEventListener('click', () => {
+  const schema = `请把这张课表图片转成 JSON，只输出 JSON，不要解释。字段规范：
+day 用 1-7 表示周一至周日；startPeriod / endPeriod 是节次号（第1节=1，连堂写 1 到 2）；
+"weeks" 用项目现有语法："1-16" 表示 1 到 16 周连续，"1-4,7-9单周,10-16" 表示分段与单周；
+color 只能取 blue / green / pink / orange / purple 之一。
+格式：
+{"calendar":{"weeklySchedule":[{"id":"c1","course":"课程名","className":"班级与人数","location":"教室","day":1,"startPeriod":1,"endPeriod":2,"weeks":"1-16","color":"orange"}]}}
+同一门课不同星期或不同节次请拆成多条；id 从 c1 递增。`;
+  navigator.clipboard.writeText(schema).then(() => {
+    const b = document.getElementById('copyPrompt');
+    const old = b.textContent;
+    b.textContent = '已复制 ✓';
+    setTimeout(() => b.textContent = old, 1500);
+  });
+});
+
+function downloadText(name, text, type) {
+  const blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById('dlBackup').addEventListener('click', () => {
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  downloadText('site-content-' + stamp + '.json', JSON.stringify({ savedAt: Date.now(), content: SITE_CONTENT }, null, 2));
+});
+
+document.getElementById('dlContent').addEventListener('click', () => {
+  downloadText('content.js', '/* 由首页编辑模式导出 · 替换仓库根目录 content.js 即可 */\nwindow.SITE_CONTENT = '
+    + JSON.stringify(SITE_CONTENT, null, 2) + ';\n', 'text/javascript;charset=utf-8');
+});
+
+function updateDraftInfo() {
+  const el = document.getElementById('draftInfo');
+  if (!el) return;
+  const d = readDraft();
+  if (!d || !d.savedAt) { el.textContent = '本地草稿：暂无（当前用的是默认 / content.js 内容）'; return; }
+  const t = new Date(d.savedAt);
+  el.textContent = '本地草稿：' + t.toLocaleString('zh-CN', { hour12: false })
+    + ' · ' + ((d.content.calendar && d.content.calendar.weeklySchedule ? d.content.calendar.weeklySchedule.length : 0)) + ' 门课';
+}
+
+document.getElementById('clearDraft').addEventListener('click', () => {
+  if (!confirm('清除本机草稿？页面会回到默认内容（或 content.js 的内容），此操作不可撤销。')) return;
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  location.reload();
+});
+
+/* ============================================================
+   明暗主题（纸感 / 深色）
+   ============================================================ */
+const THEME_KEY = 'music_site_theme';
+const themeToggleBtn = document.getElementById('themeToggle');
+
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'paper';
+}
+function syncThemeUI() {
+  const t = currentTheme();
+  themeToggleBtn.textContent = t === 'paper' ? '☾' : '☀';
+  themeToggleBtn.title = t === 'paper' ? '切换为深色' : '切换为纸感浅色';
+  themeToggleBtn.setAttribute('aria-label', themeToggleBtn.title);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'paper' ? '#f4ecdd' : '#0b0d10');
+}
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'paper');
+  try { localStorage.setItem(THEME_KEY, t === 'dark' ? 'dark' : 'paper'); } catch (e) {}
+  syncThemeUI();
+}
+themeToggleBtn.addEventListener('click', () => {
+  applyTheme(currentTheme() === 'paper' ? 'dark' : 'paper');
+});
+syncThemeUI();
 
 renderAll();

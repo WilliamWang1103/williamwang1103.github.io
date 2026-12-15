@@ -3,10 +3,11 @@
    - 策略：同源 GET 请求「网络优先，失败回退缓存」，保证在线时内容总是最新；
    - 跨域请求（Supabase、字体、CDN）不拦截，不影响后端登录/留言。
    ========================================================================== */
-var CACHE = 'music-site-v1';
+var CACHE = 'music-site-v3';
 var PRECACHE = [
   './home.html',
   './home.css',
+  './paper.css',
   './home.js',
   './content.js',
   './manifest.webmanifest',

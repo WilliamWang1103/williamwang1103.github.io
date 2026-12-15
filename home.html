@@ -1,17 +1,27 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="paper">
 <head>
 <meta charset="UTF-8">
+<script>
+/* 首屏前先定主题，避免闪白/闪深 */
+(function () {
+  try {
+    var t = localStorage.getItem('music_site_theme');
+    if (t === 'dark' || t === 'paper') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>王向辉 · 音乐理论教师</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#f4ecdd">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="王向辉音乐主页">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="paper.css">
 </head>
 
 <body>
@@ -22,6 +32,8 @@
   <a href="#news">资讯</a>
   <a href="#calendar">教学日历</a>
   <a href="#board">留言板</a>
+  <span id="saveState" class="save-state" hidden>已保存</span>
+  <button id="themeToggle" title="切换明暗主题" aria-label="切换明暗主题">☾</button>
   <button id="editToggle" title="编辑模式 (Ctrl+E)">✎ 编辑</button>
 </nav>
 
@@ -101,6 +113,8 @@
     </div>
   </div>
 
+  <div class="cal-stats" id="calStats"></div>
+
   <div class="term-settings" id="termSettings" hidden>
     <div class="st-title">
       <span>⚙ 学期设置</span>
@@ -116,7 +130,7 @@
     </div>
   </div>
 
-  <div class="ws-grid" id="wsGrid"></div>
+  <div class="cal-scroll"><div class="ws-grid" id="wsGrid"></div></div>
 
   <div class="bottom-grid">
     <div class="week-events">
@@ -131,22 +145,26 @@
       <div class="tp-head">
         <strong>论文指导名单</strong>
       </div>
-      <div class="thesis-list">
-        <!-- 毕业设计 -->
-        <div class="thesis-group">
-          <h5>毕业设计 <span>26.10.16 - 27.04.30</span></h5>
-          <div class="student-row"><span class="s-name">于长平</span><span class="s-id">239140141056</span></div>
-          <div class="student-row"><span class="s-name">高心怡</span><span class="s-id">239140141065</span></div>
-          <div class="student-row"><span class="s-name">森敦</span><span class="s-id">239140142022</span></div>
-        </div>
-        <!-- 学年论文 -->
-        <div class="thesis-group">
-          <h5>学年论文 <span>26.10.20 - 27.01.05</span></h5>
-          <div class="student-row"><span class="s-name">李婷</span><span class="s-id">249140141091</span></div>
-          <div class="student-row"><span class="s-name">武天宇</span><span class="s-id">249140141008</span></div>
-          <div class="student-row"><span class="s-name">包文婷</span><span class="s-id">249140141030</span></div>
-        </div>
+      <div class="thesis-list" id="thesisList"></div>
+    </div>
+
+    <div class="timer-panel">
+      <div class="tp-head">
+        <strong>课堂计时</strong>
+        <span class="timer-now" id="timerNow">--:--</span>
       </div>
+      <div class="timer-face"><span id="timerDisplay">00:00</span></div>
+      <div class="timer-presets" id="timerPresets">
+        <button data-min="5">5 分</button>
+        <button data-min="10">10 分</button>
+        <button data-min="15">15 分</button>
+        <button data-min="25">25 分</button>
+      </div>
+      <div class="timer-actions">
+        <button id="timerStart" class="btn-primary">开始</button>
+        <button id="timerReset">重置</button>
+      </div>
+      <div class="timer-hint" id="timerHint">选一个时长，按开始</div>
     </div>
   </div>
 </section>
@@ -169,8 +187,10 @@
 
 <div id="editBar">
   <span class="status">● EDIT MODE</span>
-  <span class="hint">点击文字修改 · 点课表空白格添加课程 · 点课程卡编辑 · 完成后导出 content.js</span>
-  <button id="btnExport" class="primary">导出 content.js</button>
+  <span class="hint">点击文字修改 · 点空白格加课 · 改完自动存到本机；要上线再导出 content.js</span>
+  <button id="btnSave" class="primary">保存</button>
+  <button id="btnImport">导入 / 备份</button>
+  <button id="btnExport">导出 content.js</button>
   <button id="btnExitEdit">退出编辑</button>
 </div>
 
@@ -187,6 +207,48 @@
     <div class="panel-foot">
       <button id="btnCopy">复制到剪贴板</button>
       <button id="btnDownload" class="primary">下载 content.js</button>
+    </div>
+  </div>
+</div>
+
+<div id="importModal" class="modal-mask" hidden>
+  <div class="modal-panel import-panel">
+    <h3>导入 / 备份</h3>
+    <div class="import-tabs">
+      <button class="active" data-tab="json">粘贴 JSON</button>
+      <button data-tab="image">从图片</button>
+      <button data-tab="backup">备份与草稿</button>
+    </div>
+
+    <div class="import-pane" data-pane="json">
+      <textarea id="importJson" spellcheck="false" placeholder='粘贴 JSON，例如 {"calendar":{"weeklySchedule":[{"id":"c1","course":"和声学1","className":"25音乐表演(38人)","location":"逸夫303","day":1,"startPeriod":1,"endPeriod":2,"weeks":"1-16","color":"orange"}]}}'></textarea>
+      <div class="import-row">
+        <label class="file-btn">选择 .json 文件<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+        <button id="doImportJson" class="btn-primary">解析并导入</button>
+      </div>
+      <p class="import-hint">整份内容或只含 calendar 的片段都能导入；导入后立即可编辑、并自动保存到本机。</p>
+    </div>
+
+    <div class="import-pane" data-pane="image" hidden>
+      <label class="file-btn">选择课表图片<input type="file" id="importImage" accept="image/*" hidden></label>
+      <img id="importPreview" alt="课表预览" hidden>
+      <p class="import-hint">纯静态页在本机跑不了 OCR。正确姿势：把课表图片发给我（豆包），我按下面的格式返回 JSON，粘到「粘贴 JSON」里导入——课名、教室、班级、周次、节次全部结构化，之后照样能手动改。</p>
+      <button id="copyPrompt" class="btn-primary">复制识别提示词</button>
+    </div>
+
+    <div class="import-pane" data-pane="backup" hidden>
+      <p class="import-hint" id="draftInfo">本地草稿：—</p>
+      <div class="import-row">
+        <button id="dlBackup">下载 JSON 备份</button>
+        <button id="dlContent">下载 content.js</button>
+      </div>
+      <div class="import-row">
+        <button id="clearDraft" class="btn-danger">放弃本地草稿，回到默认</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="importClose">关闭</button>
     </div>
   </div>
 </div>
