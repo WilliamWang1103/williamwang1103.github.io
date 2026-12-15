@@ -23,7 +23,9 @@ const DEFAULT_CONTENT = {
       desc: "单音 / 音程 / 和弦 / 节奏 / 旋律听辨 · AI 学习分析 · 错题与数据管理 · MIDI 支持。",
       url: "https://williamwang1103.github.io/eartraining-dark2026/" },
     { status: "soon", badge: "开发中", title: "视唱 App", desc: "浏览器麦克风 + 实时音高检测，视唱练习与音准反馈。", url: "" },
-    { status: "soon", badge: "开发中", title: "和声学 App", desc: "四部和声写作提示、和弦连接检查与课堂谱例互动。", url: "" },
+    { status: "live", badge: "已上线", title: "和声学 App",
+      desc: "正三和弦 / 属七和弦 / 副三和弦的构建与连接 · 四部写作、和声分析训练。",
+      url: "https://williamwang1103.github.io/harmony-practice/" },
     { status: "soon", badge: "规划中", title: "基本乐理 App", desc: "音名、时值、调号、音阶与常用记号的自测与速查。", url: "" },
     { status: "soon", badge: "规划中", title: "中国基本乐理 App", desc: "五声、律吕、传统记谱与民族调式入门。", url: "" },
     { status: "soon", badge: "规划中", title: "教学日历 / 提醒", desc: "课程安排、作业截止与课堂展示的集中面板。", url: "" }
