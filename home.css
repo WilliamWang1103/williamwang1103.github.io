@@ -100,6 +100,7 @@
   }
   .section-head .en{order:2;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
   .section-head .zh{order:1;font-size:21px;letter-spacing:-.02em;color:var(--ink);font-weight:750}
+  .section-head .add-btn{order:4;align-self:center;margin-left:auto}
 
   .tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
   .tool-card{
@@ -152,7 +153,12 @@
   }
   .term-info strong{font-size:18px;font-weight:700}
   .term-meta{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+  .term-meta[hidden]{display:none}
   .term-meta b{color:var(--accent);font-weight:700}
+  .cal-nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .cal-nav .week-nav + .week-nav{padding-left:10px;border-left:1px solid var(--line)}
+  .cal-nav[data-mode="month"] .week-nav-week,
+  .cal-nav[data-mode="week"] .week-nav-month{opacity:.6}
   .week-nav{display:flex;gap:6px;flex-wrap:wrap}
   .week-nav button{
     padding:7px 14px;border:1px solid var(--line);background:transparent;
@@ -191,6 +197,7 @@
   .st-actions button:hover{border-color:var(--accent2);color:var(--accent2)}
 
   /* 周课表 */
+  .cal-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .ws-grid{
     display:grid;
     grid-template-columns:64px repeat(7, 1fr);
@@ -202,6 +209,48 @@
     margin-bottom:20px;
     position:relative;
   }
+  .ws-grid[hidden], .month-grid[hidden]{display:none}
+
+  /* 月历总览 */
+  .month-grid{
+    display:grid;
+    grid-template-columns:64px repeat(7, minmax(0, 1fr));
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    margin-bottom:20px;
+  }
+  .mg-cell{
+    background:var(--bg);padding:6px;font-size:11px;position:relative;min-height:88px;
+  }
+  .mg-cell.mg-corner, .mg-cell.mg-head{
+    background:var(--surface);font-weight:700;text-align:center;
+    padding:9px 4px;color:var(--muted);letter-spacing:.06em;min-height:auto;
+  }
+  .mg-cell.mg-week{
+    background:var(--surface);display:flex;align-items:center;justify-content:center;
+    text-align:center;min-height:auto;font-weight:700;color:var(--accent2);
+    font-size:11px;line-height:1.4;padding:6px 4px;letter-spacing:.03em;
+  }
+  .mg-cell.mg-week.current{color:var(--accent)}
+  .mg-cell.mg-day.outside{opacity:.38}
+  .mg-cell.mg-day.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .mg-daynum{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;line-height:1.2}
+  .mg-cell.mg-day.today .mg-daynum{color:var(--accent)}
+  .mg-courses{display:flex;flex-direction:column;gap:4px}
+  .mg-course{
+    background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--accent2);
+    border-radius:5px;padding:4px 6px;display:flex;flex-direction:column;gap:1px;overflow:hidden;
+  }
+  .mg-course b{font-size:10.5px;font-weight:700;color:var(--ink);line-height:1.3;word-break:break-word}
+  .mg-course span{font-size:9.5px;color:var(--muted);line-height:1.35;word-break:break-word}
+  .mg-course.c-blue{border-left-color:#6ee7ff}
+  .mg-course.c-green{border-left-color:#d4ff3f}
+  .mg-course.c-pink{border-left-color:#f5a9c2}
+  .mg-course.c-orange{border-left-color:#ffa95c}
+  .mg-course.c-purple{border-left-color:#b28cff}
   .ws-cell{
     background:var(--bg);padding:6px;font-size:11px;position:relative;min-height:58px;
   }
@@ -588,6 +637,8 @@
   .file-btn input[type="file"]{display:none !important}
   .modal-panel .file-btn{display:inline-flex;align-items:center;gap:6px}
   @media(max-width:600px){
+    .month-grid{min-width:820px}
+    .mg-cell{min-height:80px}
     .cal-stats{grid-template-columns:auto 1fr;gap:8px}
     .stat-card{padding:10px 12px;border-radius:10px}
     .ring-card{gap:9px;padding:8px 12px 8px 9px}

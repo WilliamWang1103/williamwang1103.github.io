@@ -1,16 +1,16 @@
-/* 由首页「编辑模式 → 导出 content.js」生成 · 覆盖仓库根目录同名文件即可上线 */
+/* 由首页编辑模式导出 · 覆盖仓库根目录同名文件即可上线 */
 window.SITE_CONTENT = {
   "profile": {
     "name": "王向辉",
     "title": "副教授 · 音乐理论教师",
     "affiliation": "内蒙古民族大学音乐学院",
-    "photo": "",
+    "photo": "portrait.webp",
     "meta1": "和声学 · 视唱练耳 · 音乐分析",
     "meta2": "JavaScript · Web Audio · AI",
     "meta3": "内蒙古 · 通辽"
   },
   "hero": {
-    "kicker": "音乐理论 · 视唱练耳 · 内蒙古民族大学音乐学院",
+    "kicker": "音乐理论 · 内蒙古民族大学音乐学院",
     "titleLine1": "形而上者谓之道，",
     "titleLine2": "形而下者谓之器。",
     "quoteSource": "——《周易·系辞上》",
@@ -55,8 +55,15 @@ window.SITE_CONTENT = {
     {
       "status": "soon",
       "badge": "规划中",
-      "title": "教学日历 / 提醒",
-      "desc": "课程安排、作业截止与课堂展示的集中面板。",
+      "title": "音乐史 App",
+      "desc": "考研必考 · 中西音乐史脉络梳理、考点速记与作品听辨自测。",
+      "url": ""
+    },
+    {
+      "status": "soon",
+      "badge": "规划中",
+      "title": "曲式分析 App",
+      "desc": "考研必考 · 曲式结构辨析、典型谱例分析与段落划分训练。",
       "url": ""
     }
   ],
@@ -97,6 +104,11 @@ window.SITE_CONTENT = {
     ]
   },
   "news": [
+    {
+      "date": "2026.12.16",
+      "title": "获内蒙古自治区第二届人工智能应用能力大赛三等奖",
+      "tag": "教学"
+    },
     {
       "date": "2026.11",
       "title": "练耳 App AI 学习分析模块已可用",
@@ -423,7 +435,7 @@ window.SITE_CONTENT = {
       {
         "id": "e1797350207106",
         "title": "视唱1【26卓越】考试",
-        "date": "2026-12-17",
+        "date": "2026-12-24",
         "week": null,
         "day": null,
         "time": "7:50",

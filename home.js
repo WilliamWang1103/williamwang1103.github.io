@@ -12,7 +12,7 @@ const DEFAULT_CONTENT = {
     meta3: "内蒙古 · 通辽"
   },
   hero: {
-    kicker: "音乐理论 · 视唱练耳 · 内蒙古民族大学音乐学院",
+    kicker: "音乐理论 · 内蒙古民族大学音乐学院",
     titleLine1: "形而上者谓之道，",
     titleLine2: "形而下者谓之器。",
     quoteSource: "——《周易·系辞上》",
@@ -28,7 +28,8 @@ const DEFAULT_CONTENT = {
       url: "https://williamwang1103.github.io/harmony-practice/" },
     { status: "soon", badge: "规划中", title: "基本乐理 App", desc: "音名、时值、调号、音阶与常用记号的自测与速查。", url: "" },
     { status: "soon", badge: "规划中", title: "中国基本乐理 App", desc: "五声、律吕、传统记谱与民族调式入门。", url: "" },
-    { status: "soon", badge: "规划中", title: "教学日历 / 提醒", desc: "课程安排、作业截止与课堂展示的集中面板。", url: "" }
+    { status: "soon", badge: "规划中", title: "音乐史 App", desc: "考研必考 · 中西音乐史脉络梳理、考点速记与作品听辨自测。", url: "" },
+    { status: "soon", badge: "规划中", title: "曲式分析 App", desc: "考研必考 · 曲式结构辨析、典型谱例分析与段落划分训练。", url: "" }
   ],
   cv: {
     study: [
@@ -154,7 +155,8 @@ const DEFAULT_CONTENT = {
 };
 
 /* 本机草稿优先于线上 content.js：编辑改完立刻落 localStorage，刷新不丢 */
-const DRAFT_KEY = 'music_site_content_v2';
+/* v4：内容已固化为导出的 content.js（含照片/资讯/事件），忽略更早的旧草稿 */
+const DRAFT_KEY = 'music_site_content_v4';
 function readDraft() {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
@@ -208,6 +210,11 @@ function parseLocalDate(s) {
   if (!s) return null;
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+function escapeHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
 }
 function getBlock(startTime) {
   const h = parseInt((startTime || "00:00").split(':')[0], 10);
@@ -341,6 +348,35 @@ function renderAll() {
    教学日历
    ============================================================ */
 let viewingWeek = null;
+let calMode = 'week';          // 'week' | 'month'
+let viewingMonth = null;       // { year, month }，month 为 0-11
+
+function getCurrentMonth() {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() };
+}
+function getViewingMonth() {
+  return viewingMonth || getCurrentMonth();
+}
+function shiftMonth(year, month, delta) {
+  const d = new Date(year, month + delta, 1);
+  return { year: d.getFullYear(), month: d.getMonth() };
+}
+function daySerial(y, m, d) {
+  return Math.floor(Date.UTC(y, m, d) / 86400000);
+}
+function dateSerial(dt) {
+  return daySerial(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+function weekNoForDate(term, dt) {
+  const start = parseLocalDate(term.startDate);
+  if (!start) return null;
+  const diff = dateSerial(dt) - dateSerial(start);
+  if (diff < 0) return null;
+  const w = Math.floor(diff / 7) + 1;
+  if (w < 1 || w > (term.totalWeeks || 1)) return null;
+  return w;
+}
 
 function getCurrentWeek(term) {
   const start = parseLocalDate(term.startDate);
@@ -364,6 +400,31 @@ function getWeekRange(term, weekNo) {
 }
 
 function renderWeekSchedule() {
+  const wsGridEl = document.getElementById('wsGrid');
+  const monthGridEl = document.getElementById('monthGrid');
+  const weekMeta = document.getElementById('termWeekMeta');
+  const monthMeta = document.getElementById('termMonthMeta');
+  const calNav = document.getElementById('calNav');
+  if (calNav) calNav.dataset.mode = calMode;
+
+  if (calMode === 'month') {
+    if (wsGridEl) wsGridEl.hidden = true;
+    if (monthGridEl) monthGridEl.hidden = false;
+    if (weekMeta) weekMeta.hidden = true;
+    if (monthMeta) monthMeta.hidden = false;
+    renderMonthSchedule();
+    const termM = SITE_CONTENT.calendar.term;
+    const weekNoM = getViewingWeek(termM);
+    renderWeekEvents(weekNoM, getWeekRange(termM, weekNoM));
+    renderCalStats();
+    return;
+  }
+
+  if (wsGridEl) wsGridEl.hidden = false;
+  if (monthGridEl) monthGridEl.hidden = true;
+  if (weekMeta) weekMeta.hidden = false;
+  if (monthMeta) monthMeta.hidden = true;
+
   const term = SITE_CONTENT.calendar.term;
   const periods = SITE_CONTENT.calendar.periods;
   const schedule = SITE_CONTENT.calendar.weeklySchedule;
@@ -530,6 +591,107 @@ function renderWeekEvents(weekNo, range) {
     `;
     if (editOn) item.addEventListener('click', () => openEventEditor(ev));
     list.appendChild(item);
+  });
+}
+
+/* ============================================================
+   月历总览：最左列为教学周，每格列出当天课程
+   ============================================================ */
+function renderMonthSchedule() {
+  const term = SITE_CONTENT.calendar.term;
+  const schedule = SITE_CONTENT.calendar.weeklySchedule || [];
+  const { year, month } = getViewingMonth();
+  const grid = document.getElementById('monthGrid');
+  if (!grid) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todaySerial = dateSerial(today);
+  const curWeekNo = getCurrentWeek(term);
+
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month + 1, 0);
+  const startOffset = (first.getDay() + 6) % 7;
+  const endOffset = (last.getDay() + 6) % 7;
+  const gridStart = new Date(year, month, 1 - startOffset);
+  const gridEnd = new Date(year, month, last.getDate() + (6 - endOffset));
+
+  const weeks = [];
+  for (let d = new Date(gridStart); d <= gridEnd; d.setDate(d.getDate() + 7)) {
+    weeks.push(new Date(d));
+  }
+
+  const validWeeks = weeks.map(w => weekNoForDate(term, w)).filter(w => w != null);
+  const labelEl = document.getElementById('monthLabel');
+  const metaEl = document.getElementById('monthMetaText');
+  if (labelEl) labelEl.textContent = year + '年' + (month + 1) + '月';
+  if (metaEl) {
+    metaEl.textContent = validWeeks.length
+      ? '覆盖教学周 第' + Math.min.apply(null, validWeeks) + '–' + Math.max.apply(null, validWeeks) + '周'
+      : '不在本学期教学周内';
+  }
+
+  grid.innerHTML = '';
+
+  const corner = document.createElement('div');
+  corner.className = 'mg-cell mg-corner';
+  corner.textContent = '教学周';
+  grid.appendChild(corner);
+
+  const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  dayNames.forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'mg-cell mg-head';
+    el.textContent = name;
+    grid.appendChild(el);
+  });
+
+  weeks.forEach(mon => {
+    const weekNo = weekNoForDate(term, mon);
+    const wCell = document.createElement('div');
+    wCell.className = 'mg-cell mg-week' + (weekNo === curWeekNo ? ' current' : '');
+    wCell.textContent = weekNo ? '第' + weekNo + '周' : '—';
+    grid.appendChild(wCell);
+
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(mon);
+      dt.setDate(mon.getDate() + i);
+      const inMonth = dt.getFullYear() === year && dt.getMonth() === month;
+      const cell = document.createElement('div');
+      cell.className = 'mg-cell mg-day'
+        + (inMonth ? '' : ' outside')
+        + (dateSerial(dt) === todaySerial ? ' today' : '');
+
+      let html = '<div class="mg-daynum">' + dt.getDate() + '</div>';
+
+      if (inMonth) {
+        const wNo = weekNoForDate(term, dt);
+        let courses = [];
+        if (wNo) {
+          const weekday = ((dt.getDay() + 6) % 7) + 1;
+          courses = schedule
+            .filter(c => Number(c.day) === weekday && parseWeeks(c.weeks).includes(wNo))
+            .sort((a, b) => (a.startPeriod - b.startPeriod) || String(a.course || '').localeCompare(String(b.course || '')));
+        }
+        if (courses.length) {
+          html += '<div class="mg-courses">';
+          courses.forEach(c => {
+            const pLabel = c.startPeriod === c.endPeriod
+              ? ('第' + c.startPeriod + '节')
+              : ('第' + c.startPeriod + '–' + c.endPeriod + '节');
+            const meta = [c.location, c.className].filter(Boolean).map(escapeHtml).join(' · ');
+            html += '<div class="mg-course' + (c.color ? ' c-' + escapeHtml(c.color) : '') + '">'
+              + '<b>' + escapeHtml(pLabel + ' ' + (c.course || '')) + '</b>'
+              + (meta ? '<span>' + meta + '</span>' : '')
+              + '</div>';
+          });
+          html += '</div>';
+        }
+      }
+
+      cell.innerHTML = html;
+      grid.appendChild(cell);
+    }
   });
 }
 
@@ -767,16 +929,37 @@ setInterval(() => {
 
 document.getElementById('prevWeek').addEventListener('click', () => {
   const term = SITE_CONTENT.calendar.term;
+  calMode = 'week';
   viewingWeek = Math.max(1, getViewingWeek(term) - 1);
   renderWeekSchedule();
 });
 document.getElementById('nextWeek').addEventListener('click', () => {
   const term = SITE_CONTENT.calendar.term;
+  calMode = 'week';
   viewingWeek = Math.min(term.totalWeeks, getViewingWeek(term) + 1);
   renderWeekSchedule();
 });
 document.getElementById('thisWeek').addEventListener('click', () => {
+  calMode = 'week';
   viewingWeek = null;
+  renderWeekSchedule();
+});
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  const cur = getViewingMonth();
+  calMode = 'month';
+  viewingMonth = shiftMonth(cur.year, cur.month, -1);
+  renderWeekSchedule();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  const cur = getViewingMonth();
+  calMode = 'month';
+  viewingMonth = shiftMonth(cur.year, cur.month, 1);
+  renderWeekSchedule();
+});
+document.getElementById('thisMonth').addEventListener('click', () => {
+  calMode = 'month';
+  viewingMonth = null;
   renderWeekSchedule();
 });
 
@@ -1060,6 +1243,38 @@ function deletePeriod(idx) {
 document.getElementById('openPeriodsBtn').addEventListener('click', openPeriodsEditor);
 document.getElementById('addEventBtn').addEventListener('click', () => openEventEditor(null));
 
+function openNewsEditor(item) {
+  const isNew = !item;
+  const data = item || { date: '', title: '', tag: '' };
+  const body = `
+    <label>日期 <input id="newsDate" value="${escapeHtml(data.date || '')}" placeholder="如：2026.12"></label>
+    <label>标题 <input id="newsTitle" value="${escapeHtml(data.title || '')}" placeholder="如：视唱练耳课堂谱例更新"></label>
+    <label>标签 <input id="newsTag" value="${escapeHtml(data.tag || '')}" placeholder="如：App / 教学 / 笔记"></label>
+  `;
+  const delFn = isNew ? null : () => {
+    if (!confirm('删除这条资讯？')) return;
+    SITE_CONTENT.news = SITE_CONTENT.news.filter(x => x !== data);
+    touch();
+    closeCalEditor();
+    renderAll();
+  };
+  const saveFn = () => {
+    data.date = document.getElementById('newsDate').value.trim();
+    data.title = document.getElementById('newsTitle').value.trim();
+    data.tag = document.getElementById('newsTag').value.trim();
+    if (!data.title) { alert('请填写标题'); return; }
+    if (isNew) {
+      if (!SITE_CONTENT.news) SITE_CONTENT.news = [];
+      SITE_CONTENT.news.unshift(data);
+    }
+    touch();
+    closeCalEditor();
+    renderAll();
+  };
+  showCalEditor(isNew ? '添加资讯' : '编辑资讯', body, saveFn, delFn);
+}
+document.getElementById('addNewsBtn').addEventListener('click', () => openNewsEditor(null));
+
 /* ============================================================
    Utterances
    ============================================================ */
@@ -1113,6 +1328,7 @@ function enterEdit() {
   document.body.classList.add('edit-mode');
   document.getElementById('termSettings').hidden = false;
   document.getElementById('addEventBtn').hidden = false;
+  document.getElementById('addNewsBtn').hidden = false;
   bindEditables();
   renderWeekSchedule();
 }
@@ -1122,6 +1338,7 @@ function exitEdit() {
   document.body.classList.remove('edit-mode');
   document.getElementById('termSettings').hidden = true;
   document.getElementById('addEventBtn').hidden = true;
+  document.getElementById('addNewsBtn').hidden = true;
   unbindEditables();
   renderWeekSchedule();
 }

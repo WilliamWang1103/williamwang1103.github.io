@@ -20,8 +20,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="王向辉音乐主页">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="home.css">
-<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="home.css?v=20261218">
+<link rel="stylesheet" href="paper.css?v=20261218">
 </head>
 
 <body>
@@ -88,6 +88,7 @@
   <div class="section-head">
     <span class="en">Updates</span>
     <span class="zh">资讯与课堂笔记</span>
+    <button class="add-btn" id="addNewsBtn" hidden>+ 添加资讯</button>
   </div>
   <div class="feed" id="newsFeed"></div>
 </section>
@@ -101,15 +102,25 @@
   <div class="cal-top">
     <div class="term-info">
       <strong data-bind="calendar.term.name"></strong>
-      <span class="term-meta">
+      <span class="term-meta" id="termWeekMeta">
         第 <b id="curWeekLabel">–</b> 周 / 共 <span data-bind="calendar.term.totalWeeks"></span> 周
         · <span id="weekRange"></span>
       </span>
+      <span class="term-meta" id="termMonthMeta" hidden>
+        <b id="monthLabel">–</b> · <span id="monthMetaText"></span>
+      </span>
     </div>
-    <div class="week-nav">
-      <button id="prevWeek">◀ 上一周</button>
-      <button id="thisWeek" class="primary">本周</button>
-      <button id="nextWeek">下一周 ▶</button>
+    <div class="cal-nav" id="calNav" data-mode="week">
+      <div class="week-nav week-nav-week">
+        <button id="prevWeek">◀ 上一周</button>
+        <button id="thisWeek" class="primary">本周</button>
+        <button id="nextWeek">下一周 ▶</button>
+      </div>
+      <div class="week-nav week-nav-month">
+        <button id="prevMonth">◀ 上一月</button>
+        <button id="thisMonth" class="primary">本月</button>
+        <button id="nextMonth">下一月 ▶</button>
+      </div>
     </div>
   </div>
 
@@ -130,7 +141,10 @@
     </div>
   </div>
 
-  <div class="cal-scroll"><div class="ws-grid" id="wsGrid"></div></div>
+  <div class="cal-scroll">
+    <div class="ws-grid" id="wsGrid"></div>
+    <div class="month-grid" id="monthGrid" hidden></div>
+  </div>
 
   <div class="bottom-grid">
     <div class="week-events">
@@ -265,7 +279,7 @@
   </div>
 </div>
 
-<script src="content.js"></script>
-<script src="home.js"></script>
+<script src="content.js?v=20261218e"></script>
+<script src="home.js?v=20261218e"></script>
 </body>
 </html>
